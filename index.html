@@ -1,3959 +1,953 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>KitchenOS — Inventory & Sales</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
-<style>
-:root {
-  --bg:        #0C0A09;
-  --surface:   #141210;
-  --elevated:  #1C1915;
-  --card:      #221E1A;
-  --border:    #2E2820;
-  --border-hi: #3D3428;
-
-  --amber:     #E8940A;
-  --amber-dim: #9B610A;
-  --amber-glow:#F4B94233;
-  --copper:    #C2693A;
-  --ember:     #E84B1C;
-  --sage:      #4CAF7D;
-  --sage-dim:  #2A6647;
-  --sky:       #4A9EBF;
-
-  --text:      #EDE8DF;
-  --text-muted:#8A7F6E;
-  --text-dim:  #4A4238;
-
-  --r:         8px;
-  --r-lg:      14px;
-  --shadow:    0 4px 24px rgba(0,0,0,0.6);
-  --shadow-amber: 0 0 32px rgba(232,148,10,0.12);
-}
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-html { font-size: 15px; }
-
-body {
-  font-family: 'DM Mono', monospace;
-  background: var(--bg);
-  color: var(--text);
-  min-height: 100vh;
-  display: flex;
-  overflow-x: hidden;
-}
-
-/* ─── SCROLLBAR ─── */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--surface); }
-::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
-
-/* ─── SIDEBAR ─── */
-.sidebar {
-  width: 240px;
-  min-height: 100vh;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  position: fixed;
-  top: 0; left: 0; bottom: 0;
-  z-index: 100;
-  padding: 0 0 24px;
-}
-
-.sidebar-logo {
-  padding: 28px 24px 20px;
-  border-bottom: 1px solid var(--border);
-}
-
-.sidebar-logo .brand {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.55rem;
-  font-weight: 600;
-  color: var(--text);
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-
-.sidebar-logo .brand span {
-  color: var(--amber);
-}
-
-.sidebar-logo .tagline {
-  font-size: 0.65rem;
-  color: var(--text-muted);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  margin-top: 5px;
-}
-
-.sidebar-section {
-  padding: 20px 12px 8px;
-}
-
-.sidebar-section-label {
-  font-size: 0.6rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  padding: 0 12px;
-  margin-bottom: 4px;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: var(--r);
-  cursor: pointer;
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  transition: background 0.15s, color 0.15s;
-  user-select: none;
-  position: relative;
-}
-
-.nav-item:hover { background: var(--elevated); color: var(--text); }
-
-.nav-item.active {
-  background: linear-gradient(135deg, rgba(232,148,10,0.15), rgba(194,105,58,0.08));
-  color: var(--amber);
-  border: 1px solid var(--amber-dim);
-}
-
-.nav-item .nav-icon {
-  width: 18px; height: 18px;
-  flex-shrink: 0;
-  opacity: 0.7;
-}
-.nav-item.active .nav-icon { opacity: 1; }
-
-.nav-badge {
-  margin-left: auto;
-  background: var(--ember);
-  color: #fff;
-  font-size: 0.6rem;
-  padding: 1px 6px;
-  border-radius: 99px;
-  font-weight: 500;
-}
-
-.sidebar-footer {
-  margin-top: auto;
-  padding: 16px 24px;
-  border-top: 1px solid var(--border);
-}
-
-.sidebar-date {
-  font-size: 0.68rem;
-  color: var(--text-dim);
-  line-height: 1.6;
-}
-
-.sidebar-date strong {
-  display: block;
-  color: var(--text-muted);
-  font-weight: 400;
-}
-
-/* ─── MAIN CONTENT ─── */
-.main {
-  margin-left: 240px;
-  flex: 1;
-  min-height: 100vh;
-  background: var(--bg);
-}
-
-.topbar {
-  height: 64px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 32px;
-  position: sticky;
-  top: 0;
-  background: rgba(12,10,9,0.92);
-  backdrop-filter: blur(12px);
-  z-index: 50;
-}
-
-.page-title {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.4rem;
-  font-weight: 500;
-  color: var(--text);
-  letter-spacing: -0.01em;
-}
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.content {
-  padding: 32px;
-  animation: fadeIn 0.25s ease;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* ─── BUTTONS ─── */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 18px;
-  border-radius: var(--r);
-  font-family: 'DM Mono', monospace;
-  font-size: 0.78rem;
-  font-weight: 500;
-  cursor: pointer;
-  border: none;
-  transition: all 0.15s;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-
-.btn-primary {
-  background: var(--amber);
-  color: #0C0A09;
-}
-.btn-primary:hover {
-  background: #F4B942;
-  box-shadow: 0 0 20px rgba(232,148,10,0.35);
-  transform: translateY(-1px);
-}
-
-.btn-ghost {
-  background: transparent;
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-}
-.btn-ghost:hover {
-  background: var(--elevated);
-  color: var(--text);
-  border-color: var(--border-hi);
-}
-
-.btn-danger {
-  background: rgba(232,75,28,0.12);
-  color: var(--ember);
-  border: 1px solid rgba(232,75,28,0.25);
-}
-.btn-danger:hover {
-  background: rgba(232,75,28,0.22);
-}
-
-.btn-sm {
-  padding: 5px 11px;
-  font-size: 0.72rem;
-}
-
-/* ─── STAT CARDS ─── */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 28px;
-}
-
-.stat-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 22px 22px 18px;
-  position: relative;
-  overflow: hidden;
-  transition: border-color 0.2s;
-}
-
-.stat-card:hover {
-  border-color: var(--border-hi);
-}
-
-.stat-card::before {
-  content: '';
-  position: absolute;
-  top: 0; right: 0;
-  width: 80px; height: 80px;
-  border-radius: 50%;
-  transform: translate(30px,-30px);
-  opacity: 0.08;
-}
-
-.stat-card.amber::before { background: var(--amber); }
-.stat-card.copper::before { background: var(--copper); }
-.stat-card.sage::before   { background: var(--sage); }
-.stat-card.ember::before  { background: var(--ember); }
-
-.stat-label {
-  font-size: 0.65rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 10px;
-}
-
-.stat-value {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 2.2rem;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1;
-  margin-bottom: 6px;
-}
-
-.stat-value.amber { color: var(--amber); }
-.stat-value.copper { color: var(--copper); }
-.stat-value.sage { color: var(--sage); }
-.stat-value.ember { color: var(--ember); }
-
-.stat-sub {
-  font-size: 0.68rem;
-  color: var(--text-muted);
-}
-
-/* ─── TABLES ─── */
-.table-wrapper {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  overflow: hidden;
-}
-
-.table-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 22px;
-  border-bottom: 1px solid var(--border);
-}
-
-.table-title {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.05rem;
-  font-weight: 500;
-  color: var(--text);
-}
-
-.table-search {
-  background: var(--elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  padding: 7px 13px;
-  color: var(--text);
-  font-family: 'DM Mono', monospace;
-  font-size: 0.75rem;
-  outline: none;
-  width: 200px;
-  transition: border-color 0.15s;
-}
-.table-search:focus { border-color: var(--amber-dim); }
-.table-search::placeholder { color: var(--text-dim); }
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-thead th {
-  padding: 11px 22px;
-  text-align: left;
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  border-bottom: 1px solid var(--border);
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-tbody tr {
-  border-bottom: 1px solid var(--border);
-  transition: background 0.1s;
-}
-
-tbody tr:last-child { border-bottom: none; }
-tbody tr:hover { background: var(--elevated); }
-
-tbody td {
-  padding: 13px 22px;
-  font-size: 0.78rem;
-  color: var(--text);
-  vertical-align: middle;
-}
-
-/* ─── STOCK BADGE ─── */
-.stock-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 99px;
-  font-size: 0.66rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-}
-
-.stock-ok    { background: rgba(76,175,125,0.12); color: var(--sage); border: 1px solid rgba(76,175,125,0.2); }
-.stock-low   { background: rgba(232,148,10,0.12); color: var(--amber); border: 1px solid rgba(232,148,10,0.25); }
-.stock-critical { background: rgba(232,75,28,0.12); color: var(--ember); border: 1px solid rgba(232,75,28,0.25); }
-
-.stock-dot {
-  width: 5px; height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-/* ─── CATEGORY TAG ─── */
-.cat-tag {
-  display: inline-block;
-  padding: 2px 9px;
-  border-radius: var(--r);
-  font-size: 0.65rem;
-  background: var(--elevated);
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-}
-
-/* ─── FORM / MODAL ─── */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.7);
-  backdrop-filter: blur(4px);
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s;
-}
-
-.modal-overlay.open {
-  opacity: 1;
-  pointer-events: all;
-}
-
-.modal {
-  background: var(--card);
-  border: 1px solid var(--border-hi);
-  border-radius: var(--r-lg);
-  width: min(520px, calc(100vw - 48px));
-  max-height: calc(100vh - 80px);
-  overflow-y: auto;
-  box-shadow: var(--shadow), var(--shadow-amber);
-  transform: translateY(12px);
-  transition: transform 0.2s;
-}
-
-.modal-overlay.open .modal { transform: translateY(0); }
-
-.modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 22px 26px 18px;
-  border-bottom: 1px solid var(--border);
-}
-
-.modal-head h3 {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.2rem;
-  font-weight: 500;
-  color: var(--text);
-}
-
-.modal-close {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: 1.1rem;
-  padding: 2px;
-  transition: color 0.15s;
-}
-.modal-close:hover { color: var(--text); }
-
-.modal-body { padding: 22px 26px; }
-
-.modal-footer {
-  padding: 16px 26px 22px;
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-}
-
-/* ─── FORM ELEMENTS ─── */
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-.form-grid.cols-1 { grid-template-columns: 1fr; }
-.form-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.form-group.span-2 { grid-column: span 2; }
-
-label {
-  font-size: 0.65rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  font-weight: 400;
-}
-
-input, select, textarea {
-  background: var(--elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  padding: 9px 12px;
-  color: var(--text);
-  font-family: 'DM Mono', monospace;
-  font-size: 0.78rem;
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-  width: 100%;
-}
-
-input:focus, select:focus, textarea:focus {
-  border-color: var(--amber-dim);
-  box-shadow: 0 0 0 3px rgba(232,148,10,0.1);
-}
-
-select option { background: var(--card); color: var(--text); }
-
-textarea { resize: vertical; min-height: 72px; }
-
-/* ─── DASHBOARD SECTIONS ─── */
-.two-col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-}
-
-.activity-feed {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  overflow: hidden;
-}
-
-.activity-feed .table-header {
-  padding: 16px 22px;
-}
-
-.activity-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 13px 22px;
-  border-bottom: 1px solid var(--border);
-}
-
-.activity-item:last-child { border-bottom: none; }
-
-.activity-dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  margin-top: 4px;
-}
-
-.activity-dot.sale   { background: var(--sage); }
-.activity-dot.usage  { background: var(--amber); }
-.activity-dot.expense{ background: var(--copper); }
-.activity-dot.stock  { background: var(--sky); }
-
-.activity-text {
-  font-size: 0.75rem;
-  color: var(--text);
-  line-height: 1.5;
-}
-
-.activity-time {
-  font-size: 0.65rem;
-  color: var(--text-dim);
-  margin-top: 2px;
-}
-
-/* ─── ALERT CARDS ─── */
-.alert-card {
-  background: rgba(232,75,28,0.07);
-  border: 1px solid rgba(232,75,28,0.2);
-  border-radius: var(--r);
-  padding: 10px 16px;
-  font-size: 0.75rem;
-  color: var(--ember);
-  margin-bottom: 8px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.alert-card .alert-icon { flex-shrink: 0; }
-
-/* ─── EXPENSE TYPE TABS ─── */
-.filter-tabs {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-.filter-tab {
-  padding: 6px 14px;
-  border-radius: 99px;
-  font-size: 0.72rem;
-  cursor: pointer;
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  background: transparent;
-  font-family: 'DM Mono', monospace;
-  transition: all 0.15s;
-  letter-spacing: 0.03em;
-}
-
-.filter-tab:hover { border-color: var(--border-hi); color: var(--text); background: var(--elevated); }
-
-.filter-tab.active {
-  background: rgba(232,148,10,0.12);
-  border-color: var(--amber-dim);
-  color: var(--amber);
-}
-
-/* ─── MINI CHART ─── */
-.chart-container {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 20px 22px;
-}
-
-.chart-label {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1rem;
-  color: var(--text);
-  margin-bottom: 16px;
-}
-
-.bar-chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  height: 80px;
-}
-
-.bar-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  height: 100%;
-  justify-content: flex-end;
-}
-
-.bar {
-  width: 100%;
-  border-radius: 4px 4px 0 0;
-  background: linear-gradient(to top, var(--amber-dim), var(--amber));
-  min-height: 4px;
-  transition: height 0.4s cubic-bezier(0.34,1.56,0.64,1);
-}
-
-.bar-day {
-  font-size: 0.58rem;
-  color: var(--text-dim);
-  letter-spacing: 0.05em;
-}
-
-/* ─── EMPTY STATE ─── */
-.empty-state {
-  text-align: center;
-  padding: 52px 20px;
-  color: var(--text-muted);
-}
-
-.empty-state .empty-icon {
-  font-size: 2.5rem;
-  margin-bottom: 12px;
-  opacity: 0.4;
-}
-
-.empty-state p {
-  font-size: 0.78rem;
-  line-height: 1.6;
-  max-width: 280px;
-  margin: 0 auto;
-}
-
-/* ─── ACTION ROW ─── */
-.action-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* ─── HIDDEN PAGES ─── */
-.page { display: none; }
-.page.active { display: block; }
-
-/* ─── POS LAYOUT ─── */
-.pos-layout {
-  display: grid;
-  grid-template-columns: 1fr 340px;
-  gap: 20px;
-  align-items: start;
-}
-
-.pos-menu-panel {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  overflow: hidden;
-}
-
-.pos-cat-tabs {
-  display: flex;
-  gap: 0;
-  border-bottom: 1px solid var(--border);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.pos-cat-tabs::-webkit-scrollbar { display: none; }
-
-.pos-cat-tab {
-  flex-shrink: 0;
-  padding: 12px 20px;
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  background: none;
-  border-top: none;
-  border-left: none;
-  border-right: none;
-  font-family: 'DM Mono', monospace;
-  transition: color 0.15s, border-color 0.15s;
-  white-space: nowrap;
-}
-.pos-cat-tab:hover { color: var(--text); }
-.pos-cat-tab.active { color: var(--amber); border-bottom-color: var(--amber); }
-
-.pos-items-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1px;
-  background: var(--border);
-}
-
-.pos-item-card {
-  background: var(--card);
-  padding: 16px 14px;
-  cursor: pointer;
-  transition: background 0.12s;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  user-select: none;
-  position: relative;
-}
-.pos-item-card:hover { background: var(--elevated); }
-.pos-item-card:active { background: rgba(232,148,10,0.08); }
-
-.pos-item-card.in-cart {
-  background: rgba(232,148,10,0.06);
-}
-.pos-item-card.in-cart::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 1px solid rgba(232,148,10,0.25);
-  pointer-events: none;
-}
-
-.pos-item-dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  border: 1.5px solid currentColor;
-  flex-shrink: 0;
-}
-.pos-item-dot.veg    { color: #4CAF7D; }
-.pos-item-dot.nonveg { color: #E84B1C; }
-.pos-item-dot.egg    { color: #E8940A; }
-
-.pos-item-name {
-  font-size: 0.78rem;
-  color: var(--text);
-  line-height: 1.3;
-  font-weight: 400;
-}
-
-.pos-item-desc {
-  font-size: 0.62rem;
-  color: var(--text-dim);
-  line-height: 1.4;
-}
-
-.pos-item-price {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.05rem;
-  color: var(--amber);
-  font-weight: 600;
-  margin-top: auto;
-}
-
-.pos-item-portion {
-  font-size: 0.6rem;
-  color: var(--text-dim);
-  font-family: 'DM Mono', monospace;
-}
-
-.pos-item-qty-badge {
-  position: absolute;
-  top: 8px; right: 8px;
-  background: var(--amber);
-  color: #0C0A09;
-  font-size: 0.65rem;
-  font-weight: 700;
-  width: 20px; height: 20px;
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-}
-
-/* ─── CART PANEL ─── */
-.pos-cart-panel {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 18px;
-  position: sticky;
-  top: 80px;
-  max-height: calc(100vh - 110px);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.pos-cart-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 12px;
-}
-
-.pos-order-type {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 6px;
-}
-
-.pos-type-btn {
-  padding: 7px 4px;
-  border-radius: var(--r);
-  font-family: 'DM Mono', monospace;
-  font-size: 0.68rem;
-  cursor: pointer;
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  background: var(--elevated);
-  transition: all 0.12s;
-  letter-spacing: 0.02em;
-  text-align: center;
-}
-.pos-type-btn:hover { border-color: var(--border-hi); color: var(--text); }
-.pos-type-btn.active { background: rgba(232,148,10,0.12); border-color: var(--amber-dim); color: var(--amber); }
-
-.pos-cart-items {
-  flex: 1;
-  overflow-y: auto;
-  min-height: 80px;
-  max-height: 240px;
-}
-
-.pos-cart-empty {
-  text-align: center;
-  padding: 24px 0;
-}
-
-.pos-cart-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.75rem;
-}
-.pos-cart-row:last-child { border-bottom: none; }
-
-.pos-cart-row-name { flex: 1; color: var(--text); line-height: 1.3; }
-.pos-cart-row-price { color: var(--amber); white-space: nowrap; min-width: 50px; text-align: right; }
-
-.pos-qty-ctrl {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.pos-qty-btn {
-  width: 22px; height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--border-hi);
-  background: var(--elevated);
-  color: var(--text);
-  font-size: 0.85rem;
-  line-height: 1;
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  transition: background 0.12s;
-}
-.pos-qty-btn:hover { background: var(--amber); color: #0C0A09; border-color: var(--amber); }
-
-.pos-qty-val {
-  font-size: 0.78rem;
-  min-width: 16px;
-  text-align: center;
-  color: var(--text);
-}
-
-.pos-totals {
-  border-top: 1px solid var(--border);
-  padding-top: 10px;
-}
-
-.pos-total-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  padding: 3px 0;
-}
-.pos-total-row.grand {
-  font-size: 0.95rem;
-  color: var(--text);
-  font-weight: 500;
-  padding-top: 6px;
-  margin-top: 4px;
-  border-top: 1px solid var(--border);
-}
-
-.pos-pay-btn {
-  padding: 7px 8px;
-  border-radius: var(--r);
-  font-family: 'DM Mono', monospace;
-  font-size: 0.68rem;
-  cursor: pointer;
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  background: var(--elevated);
-  transition: all 0.12s;
-  text-align: center;
-}
-.pos-pay-btn:hover { border-color: var(--border-hi); color: var(--text); }
-.pos-pay-btn.active { background: rgba(76,175,125,0.1); border-color: var(--sage-dim); color: var(--sage); }
-
-/* ─── ORDER SUCCESS TOAST ─── */
-.toast {
-  position: fixed;
-  bottom: 32px;
-  right: 32px;
-  background: var(--sage);
-  color: #0C0A09;
-  padding: 12px 22px;
-  border-radius: var(--r);
-  font-size: 0.8rem;
-  font-weight: 500;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-  z-index: 500;
-  transform: translateY(80px);
-  opacity: 0;
-  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
-}
-.toast.show { transform: translateY(0); opacity: 1; }
-
-/* ─── TOUCH OPTIMIZATIONS ─── */
-button, .nav-item, .pos-item-card, .login-role-card,
-.filter-tab, .pos-type-btn, .pos-pay-btn, .pos-cat-tab {
-  touch-action: manipulation;
-}
-.pos-cart-items { overscroll-behavior: contain; }
-.pos-cat-tabs { overscroll-behavior-x: contain; }
-
-/* ─── GRAIN TEXTURE ─── */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-  pointer-events: none;
-  z-index: 999;
-  opacity: 0.35;
-}
-
-/* ─── EMBER GLOW on SIDEBAR LOGO ─── */
-@keyframes emberglow {
-  0%,100% { text-shadow: 0 0 12px rgba(232,148,10,0.4); }
-  50%      { text-shadow: 0 0 22px rgba(232,148,10,0.7), 0 0 40px rgba(194,105,58,0.3); }
-}
-.brand span { animation: emberglow 3s ease-in-out infinite; }
-
-/* ─── HAMBURGER ─── */
-.hamburger {
-  display: none;
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  width: 38px; height: 38px;
-  padding: 8px;
-  cursor: pointer;
-  background: none;
-  border: none;
-  border-radius: var(--r);
-  flex-shrink: 0;
-  transition: background 0.15s;
-}
-.hamburger:hover { background: var(--elevated); }
-.hamburger span {
-  display: block;
-  width: 18px; height: 1.5px;
-  background: var(--text-muted);
-  border-radius: 2px;
-  transition: transform 0.22s ease, opacity 0.22s ease;
-  transform-origin: center;
-}
-body.sidebar-open .hamburger span:nth-child(1) { transform: rotate(45deg) translate(3px, 5px); }
-body.sidebar-open .hamburger span:nth-child(2) { opacity: 0; transform: scaleX(0); }
-body.sidebar-open .hamburger span:nth-child(3) { transform: rotate(-45deg) translate(3px, -5px); }
-
-/* ─── SIDEBAR OVERLAY ─── */
-.sidebar-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.65);
-  backdrop-filter: blur(3px);
-  z-index: 98;
-  cursor: pointer;
-}
-
-/* ─── BOTTOM NAV ─── */
-.bottom-nav {
-  display: none;
-  position: fixed;
-  bottom: 0; left: 0; right: 0;
-  height: 62px;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  z-index: 90;
-  padding: 0 4px;
-  align-items: stretch;
-  justify-content: space-around;
-}
-.bottom-nav-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 6px 4px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--text-dim);
-  font-family: 'DM Mono', monospace;
-  font-size: 0.5rem;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  transition: color 0.15s;
-  flex: 1;
-  border-radius: var(--r);
-  min-width: 0;
-}
-.bottom-nav-btn svg { width: 19px; height: 19px; opacity: 0.7; transition: opacity 0.15s; }
-.bottom-nav-btn:hover { color: var(--text-muted); }
-.bottom-nav-btn.active { color: var(--amber); }
-.bottom-nav-btn.active svg { opacity: 1; }
-
-/* ─── MOBILE CART TOGGLE ─── */
-.cart-fab {
-  display: none;
-  position: fixed;
-  bottom: 74px;
-  right: 16px;
-  background: var(--amber);
-  color: #0C0A09;
-  border: none;
-  border-radius: 99px;
-  padding: 10px 18px;
-  font-family: 'DM Mono', monospace;
-  font-size: 0.75rem;
-  font-weight: 500;
-  cursor: pointer;
-  z-index: 79;
-  box-shadow: 0 4px 20px rgba(232,148,10,0.45);
-  transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.15s;
-  letter-spacing: 0.02em;
-}
-.cart-fab:hover { transform: scale(1.05); }
-.cart-fab:active { transform: scale(0.95); }
-
-/* ─── RESPONSIVE ─── */
-
-/* ── Large tablet / small laptop (≤ 1024px): collapsible sidebar ── */
-@media (max-width: 1024px) {
-  .hamburger { display: flex; }
-  .sidebar {
-    transform: translateX(-100%);
-    transition: transform 0.27s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 99;
-  }
-  body.sidebar-open .sidebar { transform: translateX(0); box-shadow: 6px 0 48px rgba(0,0,0,0.7); }
-  body.sidebar-open .sidebar-overlay { display: block; }
-  .main { margin-left: 0; }
-  .stats-grid { grid-template-columns: 1fr 1fr; }
-  .two-col { grid-template-columns: 1fr; }
-  .content { padding: 24px; }
-  .topbar { padding: 0 20px; }
-  .today-chip { display: none; }
-  /* POS: 2-col menu grid on tablet, narrower cart */
-  .pos-layout { grid-template-columns: 1fr 280px; }
-  .pos-items-grid { grid-template-columns: repeat(2, 1fr); }
-}
-
-/* ── Medium tablet (≤ 768px): tighten layout ── */
-@media (max-width: 768px) {
-  .content { padding: 18px; }
-  .topbar { padding: 0 16px; }
-  .stats-grid { gap: 12px; margin-bottom: 20px; }
-  .stat-card { padding: 16px 14px 14px; }
-  .stat-value { font-size: 1.9rem; }
-  /* POS: stack fully, cart as side drawer hint */
-  .pos-layout { grid-template-columns: 1fr; }
-  .pos-cart-panel { position: sticky; top: 70px; max-height: calc(100vh - 100px); }
-  /* Modals tighter */
-  .modal { width: min(500px, calc(100vw - 28px)); }
-  .modal-body { padding: 18px 20px; }
-  .modal-head, .modal-footer { padding: 16px 20px; }
-  /* Forms: 3-col → 2-col */
-  .form-grid.cols-3 { grid-template-columns: 1fr 1fr; }
-  /* Table header wraps */
-  .table-header { flex-wrap: wrap; gap: 10px; }
-  .table-search { width: 100%; }
-}
-
-/* ── Mobile (≤ 640px) ── */
-@media (max-width: 640px) {
-  html { font-size: 14px; }
-
-  .content { padding: 12px 12px; padding-bottom: 80px; }
-  .topbar { padding: 0 12px; height: 52px; }
-  .page-title { font-size: 1.05rem; }
-
-  /* Stats: 2-col compact */
-  .stats-grid { grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 16px; }
-  .stat-card { padding: 13px 12px 11px; }
-  .stat-value { font-size: 1.6rem; }
-  .stat-label { font-size: 0.6rem; }
-  .stat-sub { font-size: 0.63rem; }
-
-  /* Bottom nav: show, fill evenly */
-  .bottom-nav { display: flex; }
-  .bottom-nav-btn { font-size: 0.48rem; gap: 2px; }
-
-  /* Toast + sync: above bottom nav */
-  .toast { bottom: 72px; right: 10px; left: 10px; text-align: center; font-size: 0.75rem; }
-  .sync-flash { bottom: 72px; right: 10px; }
-
-  /* POS: full-width menu, cart slide-up sheet */
-  .pos-layout { grid-template-columns: 1fr; gap: 0; }
-  .pos-items-grid { grid-template-columns: repeat(2, 1fr); }
-  .pos-item-card { padding: 13px 11px; }
-  .pos-item-name { font-size: 0.74rem; }
-  .pos-item-price { font-size: 0.95rem; }
-
-  /* Cart FAB: visible only from JS when cart has items on sales page */
-  .cart-fab { display: none; }
-  body[data-page="sales"] .cart-fab.has-items { display: block; }
-
-  /* Cart panel: bottom sheet */
-  .pos-cart-panel {
-    position: fixed;
-    top: auto;
-    bottom: 62px; left: 0; right: 0;
-    border-radius: var(--r-lg) var(--r-lg) 0 0;
-    border-left: none; border-right: none; border-bottom: none;
-    max-height: 72vh;
-    z-index: 78;
-    transform: translateY(110%);
-    transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 -8px 40px rgba(0,0,0,0.6);
-    padding: 14px;
-    gap: 10px;
-  }
-  .pos-cart-panel.cart-visible { transform: translateY(0); }
-  /* Drag handle hint */
-  .pos-cart-panel::before {
-    content: '';
-    display: block;
-    width: 36px; height: 3px;
-    background: var(--border-hi);
-    border-radius: 99px;
-    margin: 0 auto 4px;
-    flex-shrink: 0;
-  }
-
-  /* Tables: compact horizontal scroll */
-  .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--r); }
-  .table-wrapper table { min-width: 520px; }
-  .table-header { padding: 13px 14px; flex-wrap: wrap; gap: 8px; }
-  .table-search { width: 100%; font-size: 0.74rem; }
-  thead th { padding: 9px 14px; font-size: 0.58rem; }
-  tbody td { padding: 11px 14px; font-size: 0.74rem; }
-
-  /* Form grids: single column */
-  .form-grid { grid-template-columns: 1fr; }
-  .form-grid.cols-3 { grid-template-columns: 1fr 1fr; }
-  .form-group.span-2 { grid-column: span 1; }
-
-  /* Buttons: better touch targets */
-  .btn { min-height: 40px; }
-  .btn-sm { min-height: 34px; padding: 6px 12px; }
-  .filter-tab { padding: 7px 12px; font-size: 0.7rem; }
-
-  /* Session badge: icon only */
-  .session-role-text { display: none; }
-  .session-logout-btn { font-size: 0.58rem; padding: 6px 10px; }
-
-  /* Login: mobile layout */
-  #login-screen { padding: 16px 14px; gap: 18px; justify-content: flex-start; padding-top: 32px; overflow-y: auto; }
-  .login-roles { flex-wrap: wrap; justify-content: center; gap: 10px; }
-  .login-role-card { min-width: 0; flex: 1 1 120px; padding: 18px 12px; }
-  #login-logo-canvas { width: clamp(160px, 42vw, 200px); }
-  .login-numpad { grid-template-columns: repeat(3, 64px); gap: 7px; }
-  .login-numpad-btn { width: 64px; height: 55px; }
-
-  /* Topbar: hide date */
-  .today-chip { display: none; }
-
-  /* Two-col stacks */
-  .two-col { grid-template-columns: 1fr; gap: 14px; }
-
-  /* Action rows wrap */
-  .action-row { flex-wrap: wrap; }
-
-  /* Summary row in reports: vertical */
-  .summary-row { flex-direction: column; gap: 6px; align-items: flex-end; padding: 12px 14px; }
-}
-
-/* ── Very small phones (≤ 390px) ── */
-@media (max-width: 390px) {
-  .stats-grid { grid-template-columns: 1fr 1fr; gap: 7px; }
-  .stat-value { font-size: 1.45rem; }
-  .login-role-card { padding: 14px 10px; }
-  .login-role-icon { font-size: 1.5rem; }
-  .login-role-name { font-size: 1rem; }
-  .login-numpad { grid-template-columns: repeat(3, 58px); gap: 6px; }
-  .login-numpad-btn { width: 58px; height: 50px; font-size: 1.2rem; }
-  .pos-item-card { padding: 11px 9px; }
-  tbody td { padding: 10px 12px; font-size: 0.72rem; }
-  .content { padding: 10px; padding-bottom: 76px; }
-}
-
-/* ── Persona-aware: Cashier on mobile (POS-first) ── */
-@media (max-width: 640px) {
-  body[data-persona="sales"][data-page="sales"] .pos-menu-panel {
-    border-radius: var(--r);
-  }
-  /* Chef: compact inventory table */
-  body[data-persona="inventory"] .stat-card { display: none; }
-  body[data-persona="inventory"] .stats-grid { display: none; }
-}
-
-/* ── Landscape mobile: tighter vertical rhythm ── */
-@media (max-height: 500px) and (orientation: landscape) {
-  #login-screen { gap: 12px; padding-top: 16px; }
-  #login-logo-canvas { width: 120px; }
-  .login-roles { gap: 8px; }
-  .login-role-card { padding: 12px 16px; }
-  .login-role-icon { font-size: 1.4rem; margin-bottom: 6px; }
-  .pos-cart-panel { max-height: 80vh; }
-  .content { padding-bottom: 68px; }
-}
-
-/* ─── SECTION DIVIDER ─── */
-.section-gap { margin-bottom: 22px; }
-
-/* ─── SUMMARY ROW ─── */
-.summary-row {
-  display: flex;
-  justify-content: flex-end;
-  gap: 24px;
-  padding: 14px 22px;
-  border-top: 1px solid var(--border);
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-.summary-row strong { color: var(--text); margin-left: 6px; }
-
-/* ─── PROFIT INDICATOR ─── */
-.profit-good { color: var(--sage); }
-.profit-bad  { color: var(--ember); }
-
-/* ─── TODAY HIGHLIGHT ─── */
-.today-chip {
-  display: inline-block;
-  background: rgba(232,148,10,0.1);
-  border: 1px solid rgba(232,148,10,0.2);
-  color: var(--amber);
-  font-size: 0.65rem;
-  padding: 2px 9px;
-  border-radius: 99px;
-  letter-spacing: 0.08em;
-}
-/* ─── LOGIN SCREEN ─── */
-@keyframes shake {
-  0%,100% { transform: translateX(0); }
-  20%      { transform: translateX(-7px); }
-  40%      { transform: translateX(7px); }
-  60%      { transform: translateX(-4px); }
-  80%      { transform: translateX(4px); }
-}
-@keyframes loginFadeIn {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-#login-screen {
-  position: fixed;
-  inset: 0;
-  background: var(--bg);
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 32px;
-  gap: clamp(14px, 2.8vh, 28px);
-  overflow-y: auto;
-}
-#login-screen.hidden { display: none; }
-
-.login-brand-area {
-  text-align: center;
-  animation: loginFadeIn 0.45s ease 0.05s both;
-}
-
-#login-logo-canvas {
-  width: clamp(180px, 22vh, 280px);
-  max-width: 78vw;
-  height: auto;
-  display: block;
-  margin: 0 auto;
-  border: none;
-  outline: none;
-  box-shadow: none;
-  image-rendering: -webkit-optimize-contrast;
-  image-rendering: crisp-edges;
-  animation: loginFadeIn 0.5s ease 0.05s both;
-}
-
-.login-sub {
-  font-size: 0.67rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-top: 9px;
-}
-
-.login-divider {
-  width: 80px;
-  height: 1px;
-  background: linear-gradient(to right, transparent, var(--amber-dim), transparent);
-  margin: 14px auto;
-}
-
-.login-portal-label {
-  font-size: 0.6rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
-.login-roles {
-  display: flex;
-  gap: 14px;
-  animation: loginFadeIn 0.45s ease 0.15s both;
-}
-
-.login-role-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 26px 30px;
-  text-align: center;
-  cursor: pointer;
-  transition: transform 0.22s cubic-bezier(0.34,1.56,0.64,1),
-              border-color 0.18s, background 0.18s, box-shadow 0.22s;
-  min-width: 158px;
-  user-select: none;
-  position: relative;
-  overflow: hidden;
-}
-.login-role-card::after {
-  content: '';
-  position: absolute;
-  bottom: 0; left: 0; right: 0;
-  height: 2px;
-  background: var(--role-color, var(--amber));
-  transform: scaleX(0);
-  transition: transform 0.22s cubic-bezier(0.34,1.56,0.64,1);
-  transform-origin: center;
-}
-.login-role-card:hover {
-  background: var(--elevated);
-  border-color: var(--border-hi);
-  transform: translateY(-4px);
-  box-shadow: 0 14px 44px rgba(0,0,0,0.5);
-}
-.login-role-card:hover::after { transform: scaleX(1); }
-.login-role-card.selected {
-  border-color: var(--role-color, var(--amber));
-  background: var(--elevated);
-  transform: translateY(-4px);
-  box-shadow: 0 14px 44px rgba(0,0,0,0.5);
-}
-.login-role-card.selected::after { transform: scaleX(1); }
-
-.login-role-icon { font-size: 1.9rem; margin-bottom: 10px; display: block; line-height: 1; }
-
-.login-role-name {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: var(--text);
-  margin-bottom: 5px;
-  letter-spacing: -0.01em;
-}
-
-.login-role-desc { font-size: 0.6rem; color: var(--text-muted); line-height: 1.65; letter-spacing: 0.03em; }
-
-#login-pin-area {
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  animation: loginFadeIn 0.25s ease;
-}
-#login-pin-area.visible { display: flex; }
-
-.login-pin-title {
-  font-size: 0.67rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.login-pin-dots { display: flex; gap: 14px; }
-
-.login-pin-dot {
-  width: 13px; height: 13px;
-  border-radius: 50%;
-  border: 1.5px solid var(--border-hi);
-  background: transparent;
-  transition: background 0.12s, border-color 0.12s, transform 0.12s, box-shadow 0.12s;
-}
-.login-pin-dot.filled {
-  background: var(--pin-color, var(--amber));
-  border-color: var(--pin-color, var(--amber));
-  transform: scale(1.18);
-  box-shadow: 0 0 10px rgba(232,148,10,0.45);
-}
-
-.login-numpad {
-  display: grid;
-  grid-template-columns: repeat(3, 62px);
-  gap: 8px;
-}
-
-.login-numpad-btn {
-  width: 62px; height: 54px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  color: var(--text);
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.4rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.1s, transform 0.1s cubic-bezier(0.34,1.56,0.64,1), border-color 0.1s;
-  display: flex; align-items: center; justify-content: center;
-  user-select: none;
-}
-.login-numpad-btn:hover { background: var(--elevated); border-color: var(--border-hi); }
-.login-numpad-btn:active { transform: scale(0.9); background: rgba(232,148,10,0.1); border-color: var(--amber-dim); }
-.login-numpad-btn.clear { font-family: 'DM Mono', monospace; font-size: 0.85rem; color: var(--text-muted); }
-.login-numpad-btn.enter {
-  background: rgba(232,148,10,0.1);
-  color: var(--amber);
-  border-color: var(--amber-dim);
-  font-family: 'DM Mono', monospace;
-  font-size: 0.65rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.login-numpad-btn.enter:hover { background: var(--amber); color: #0C0A09; border-color: var(--amber); }
-
-.login-error {
-  font-size: 0.67rem;
-  color: var(--ember);
-  letter-spacing: 0.08em;
-  min-height: 20px;
-  text-align: center;
-}
-
-.login-back-btn {
-  background: none;
-  border: none;
-  color: var(--text-dim);
-  font-family: 'DM Mono', monospace;
-  font-size: 0.62rem;
-  cursor: pointer;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transition: color 0.15s;
-  padding: 4px 0;
-}
-.login-back-btn:hover { color: var(--text-muted); }
-
-.login-forgot-btn {
-  background: none;
-  border: none;
-  color: var(--text-dim);
-  font-family: 'DM Mono', monospace;
-  font-size: 0.6rem;
-  cursor: pointer;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transition: color 0.15s;
-  padding: 2px 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--border-hi);
-}
-.login-forgot-btn:hover { color: var(--amber); text-decoration-color: var(--amber-dim); }
-
-/* Forgot-PIN overlay */
-#forgot-pin-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: var(--bg);
-  z-index: 1010;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(14px, 2.8vh, 22px);
-  animation: loginFadeIn 0.22s ease;
-  padding: 24px 32px;
-  overflow-y: auto;
-}
-#forgot-pin-overlay.visible { display: flex; }
-
-.forgot-pin-heading {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.45rem;
-  font-weight: 600;
-  color: var(--text);
-  letter-spacing: -0.01em;
-  text-align: center;
-}
-.forgot-pin-sub {
-  font-size: 0.65rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  text-align: center;
-  line-height: 1.7;
-}
-.forgot-pin-step-dots {
-  display: flex; gap: 8px;
-}
-.forgot-step-dot {
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: var(--border-hi);
-  transition: background 0.2s;
-}
-.forgot-step-dot.active { background: var(--amber); }
-.forgot-step-dot.done   { background: var(--sage); }
-
-.login-pin-hint {
-  font-size: 0.6rem;
-  color: var(--text-dim);
-  letter-spacing: 0.06em;
-  line-height: 2;
-  text-align: center;
-  animation: loginFadeIn 0.45s ease 0.25s both;
-}
-
-/* ─── SESSION BADGE (topbar) ─── */
-.session-badge {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  background: var(--elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  padding: 0;
-  font-size: 0.72rem;
-  overflow: hidden;
-}
-.session-role-text {
-  padding: 6px 13px;
-  color: var(--text-muted);
-  font-size: 0.72rem;
-}
-.session-role-text strong { color: var(--amber); font-weight: 400; }
-.session-logout-btn {
-  background: none;
-  border: none;
-  border-left: 1px solid var(--border);
-  color: var(--text-dim);
-  cursor: pointer;
-  font-size: 0.6rem;
-  letter-spacing: 0.1em;
-  font-family: 'DM Mono', monospace;
-  text-transform: uppercase;
-  transition: color 0.15s, background 0.15s;
-  padding: 6px 12px;
-  height: 100%;
-  line-height: 1;
-}
-.session-logout-btn:hover { color: var(--ember); background: rgba(232,75,28,0.06); }
-
-/* ─── CROSS-TAB SYNC FLASH ─── */
-@keyframes syncFlash {
-  0%   { opacity: 0; }
-  30%  { opacity: 1; }
-  100% { opacity: 0; }
-}
-.sync-flash {
-  position: fixed;
-  bottom: 88px;
-  right: 32px;
-  background: var(--elevated);
-  border: 1px solid var(--border-hi);
-  color: var(--text-muted);
-  font-size: 0.62rem;
-  letter-spacing: 0.08em;
-  padding: 6px 14px;
-  border-radius: 99px;
-  z-index: 400;
-  animation: syncFlash 2s ease forwards;
-  pointer-events: none;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amogha — Feel Food | South Indian Home Kitchen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --c-orange:   #F7A818;
+      --c-orange-lt:#FBCB64;
+      --c-red:      #B91C1C;
+      --c-green:    #3A6B0E;
+      --c-bg:       #0C0A07;
+      --c-surface:  #161210;
+      --c-elevated: #1E1910;
+      --c-border:   #2A221A;
+      --c-cream:    #F5EDD4;
+      --c-warm:     #C0A47A;
+      --c-muted:    #72604A;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Jost', sans-serif;
+      background: var(--c-bg);
+      color: var(--c-cream);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9999; opacity: 0.55;
+    }
+
+    h1, h2, h3, h4 { font-family: 'Cormorant Garamond', serif; }
+
+    /* ── NAV ── */
+    .nav-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+      padding: 1.1rem 3rem;
+      display: flex; align-items: center; justify-content: space-between;
+      transition: background 0.4s, box-shadow 0.4s;
+    }
+    .nav-bar.scrolled {
+      background: rgba(12,10,7,0.97);
+      box-shadow: 0 1px 0 rgba(247,168,24,0.12);
+      backdrop-filter: blur(14px);
+    }
+    .nav-logo-canvas { height: 48px; width: auto; display: block; }
+    .nav-links { display: flex; align-items: center; gap: 2rem; list-style: none; }
+    .nav-links a {
+      color: var(--c-warm); text-decoration: none;
+      font-size: 0.78rem; letter-spacing: 0.13em; text-transform: uppercase;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--c-orange); }
+    .nav-owner {
+      display: flex; align-items: center; gap: 0.4rem;
+      color: var(--c-muted) !important;
+      border: 1px solid rgba(114,96,74,0.3);
+      padding: 0.28rem 0.75rem; border-radius: 2px;
+      font-size: 0.68rem !important; letter-spacing: 0.1em !important;
+      transition: color 0.2s, border-color 0.2s !important;
+    }
+    .nav-owner:hover { color: var(--c-orange) !important; border-color: rgba(247,168,24,0.4) !important; }
+    .nav-cta {
+      background: var(--c-orange); color: #0C0A07;
+      font-family: 'Jost', sans-serif; font-weight: 600;
+      font-size: 0.77rem; letter-spacing: 0.11em; text-transform: uppercase;
+      padding: 0.6rem 1.5rem; border-radius: 2px; text-decoration: none;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .nav-cta:hover { background: var(--c-orange-lt); transform: translateY(-1px); }
+    .hamburger {
+      display: none; flex-direction: column; gap: 5px;
+      cursor: pointer; padding: 4px; background: none; border: none;
+    }
+    .hamburger span { display: block; width: 24px; height: 2px; background: var(--c-warm); transition: all 0.3s; }
+
+    /* ── MOBILE MENU ── */
+    .mobile-menu {
+      display: none; position: fixed; inset: 0;
+      background: rgba(12,10,7,0.98); z-index: 400;
+      flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a {
+      font-family: 'Cormorant Garamond', serif; font-size: 2.75rem; font-weight: 300;
+      color: var(--c-cream); text-decoration: none; transition: color 0.2s;
+    }
+    .mobile-menu a:hover { color: var(--c-orange); }
+    .mobile-menu .mob-owner {
+      font-family: 'Jost', sans-serif; font-size: 0.78rem !important;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--c-muted) !important;
+      border: 1px solid rgba(114,96,74,0.3);
+      padding: 0.5rem 1.25rem; border-radius: 2px; margin-top: 0.5rem;
+    }
+    .mobile-menu .mob-owner:hover { color: var(--c-orange) !important; }
+    .mobile-close {
+      position: absolute; top: 1.5rem; right: 2rem;
+      font-size: 2rem; color: var(--c-muted); cursor: pointer;
+      background: none; border: none; font-family: sans-serif;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative; min-height: 100vh;
+      display: grid; place-items: center; overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background: url('https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat;
+      animation: heroZoom 14s ease-out both;
+    }
+    @keyframes heroZoom { from { transform: scale(1.1); } to { transform: scale(1.0); } }
+    .hero-overlay {
+      position: absolute; inset: 0;
+      background:
+        linear-gradient(to bottom, rgba(12,10,7,0.6) 0%, rgba(12,10,7,0.25) 40%, rgba(12,10,7,0.85) 100%),
+        radial-gradient(ellipse at 30% 60%, rgba(247,168,24,0.06) 0%, transparent 55%);
+    }
+    .hero-content {
+      position: relative; z-index: 10;
+      text-align: center; padding: 2rem; max-width: 820px;
+    }
+    .hero-logo-wrap { margin-bottom: 2rem; animation: fadeUp 0.9s ease 0.1s both; }
+    .hero-logo-canvas { height: 130px; width: auto; display: block; margin: 0 auto; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 1.25rem;
+      font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--c-orange); margin-bottom: 1.25rem;
+      animation: fadeUp 0.9s ease 0.25s both;
+    }
+    .hero-eyebrow::before, .hero-eyebrow::after {
+      content: ''; width: 50px; height: 1px;
+      background: linear-gradient(to right, transparent, var(--c-orange), transparent);
+    }
+    .hero-headline {
+      font-size: clamp(4.5rem, 11vw, 9rem);
+      font-weight: 300; line-height: 0.88; letter-spacing: -0.02em;
+      color: var(--c-cream); margin-bottom: 1.25rem;
+      animation: fadeUp 0.9s ease 0.35s both;
+    }
+    .hero-headline em { font-style: italic; color: var(--c-orange); }
+    .hero-sub {
+      font-size: 1rem; color: var(--c-warm); letter-spacing: 0.04em;
+      line-height: 1.6; margin-bottom: 2.5rem;
+      animation: fadeUp 0.9s ease 0.45s both;
+    }
+    .hero-badges {
+      display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;
+      margin-bottom: 3rem; animation: fadeUp 0.9s ease 0.55s both;
+    }
+    .hero-badge {
+      display: flex; align-items: center; gap: 0.6rem;
+      padding: 0.6rem 1.25rem;
+      border: 1px solid rgba(247,168,24,0.28); border-radius: 2px;
+      font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--c-cream); background: rgba(12,10,7,0.45); backdrop-filter: blur(8px);
+    }
+    .hero-badge .dot {
+      width: 6px; height: 6px; background: var(--c-orange);
+      border-radius: 50%; animation: pulse 2.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.45; transform: scale(1.6); }
+    }
+    .hero-cta {
+      display: inline-block; padding: 1rem 3.25rem;
+      background: var(--c-orange); color: #0C0A07;
+      font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+      font-size: 0.85rem; text-decoration: none; border-radius: 2px;
+      animation: fadeUp 0.9s ease 0.65s both;
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 24px rgba(247,168,24,0.28);
+    }
+    .hero-cta:hover { background: var(--c-orange-lt); transform: translateY(-2px); box-shadow: 0 8px 36px rgba(247,168,24,0.38); }
+    .scroll-hint {
+      position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+      color: var(--c-muted); font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase;
+      animation: fadeUp 1s ease 1.1s both;
+    }
+    .scroll-line {
+      width: 1px; height: 52px;
+      background: linear-gradient(to bottom, var(--c-orange), transparent);
+      animation: scrollLine 2.2s ease-in-out infinite;
+    }
+    @keyframes scrollLine {
+      0%   { transform: scaleY(0); transform-origin: top; }
+      50%  { transform: scaleY(1); transform-origin: top; }
+      51%  { transform: scaleY(1); transform-origin: bottom; }
+      100% { transform: scaleY(0); transform-origin: bottom; }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(26px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SECTION COMMON ── */
+    .section { padding: 8rem 0; }
+    .section-inner { max-width: 1200px; margin: 0 auto; padding: 0 3rem; }
+    .section-label {
+      font-size: 0.68rem; letter-spacing: 0.26em; text-transform: uppercase;
+      color: var(--c-orange); margin-bottom: 0.875rem;
+    }
+    .section-title {
+      font-size: clamp(2.6rem, 5vw, 4.2rem);
+      font-weight: 400; line-height: 1.08; color: var(--c-cream);
+    }
+    .section-title em { font-style: italic; color: var(--c-orange); }
+
+    .reveal {
+      opacity: 0; transform: translateY(30px);
+      transition: opacity 0.72s ease, transform 0.72s ease;
+    }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    /* ── SERVICES ── */
+    .services-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 4rem; }
+    .svc-card { position: relative; aspect-ratio: 4/3; overflow: hidden; }
+    .svc-bg {
+      position: absolute; inset: 0; background-size: cover; background-position: center;
+      transition: transform 0.65s ease;
+    }
+    .svc-card:hover .svc-bg { transform: scale(1.06); }
+    .svc-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(12,10,7,0.92) 0%, rgba(12,10,7,0.28) 60%, transparent 100%);
+    }
+    .svc-body { position: absolute; bottom: 0; left: 0; right: 0; padding: 2.5rem; }
+    .svc-icon { font-size: 2.25rem; margin-bottom: 0.875rem; }
+    .svc-title { font-size: 2.1rem; font-weight: 400; color: var(--c-cream); margin-bottom: 0.5rem; }
+    .svc-desc { font-size: 0.875rem; color: var(--c-warm); line-height: 1.65; }
+    .svc-pill {
+      display: inline-block; margin-top: 1rem; padding: 0.28rem 0.8rem;
+      border: 1px solid var(--c-orange); border-radius: 2px;
+      font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--c-orange);
+    }
+
+    /* ── ABOUT ── */
+    .about-surface { background: var(--c-surface); border-top: 1px solid var(--c-border); border-bottom: 1px solid var(--c-border); }
+    .about-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 6rem; align-items: center; }
+    .about-img-wrap { position: relative; padding-bottom: 3.5rem; padding-right: 3.5rem; }
+    .about-img-main { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px; display: block; }
+    .about-img-accent {
+      position: absolute; bottom: 0; right: 0; width: 58%; aspect-ratio: 4/3;
+      object-fit: cover; border-radius: 2px; border: 5px solid var(--c-surface);
+    }
+    .about-body { font-size: 0.95rem; color: var(--c-warm); line-height: 1.82; margin-bottom: 1.5rem; }
+    .about-stats { display: flex; gap: 3rem; margin-top: 2.5rem; }
+    .stat-num { font-family: 'Cormorant Garamond', serif; font-size: 3.2rem; font-weight: 300; color: var(--c-orange); line-height: 1; }
+    .stat-lbl { font-size: 0.72rem; letter-spacing: 0.11em; text-transform: uppercase; color: var(--c-muted); margin-top: 0.3rem; }
+
+    /* ── MENU ── */
+    .menu-grid-top {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem; margin-top: 4rem;
+    }
+    .menu-grid-bot {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 1.5rem; margin-top: 1.5rem;
+    }
+    .menu-card {
+      background: var(--c-surface); border: 1px solid var(--c-border);
+      border-radius: 2px; overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .menu-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 14px 44px rgba(0,0,0,0.45), 0 0 0 1px rgba(247,168,24,0.18);
+    }
+    .menu-card-img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+    .menu-card-body { padding: 1.4rem; }
+    .menu-card-name { font-size: 1.5rem; font-weight: 400; color: var(--c-cream); margin-bottom: 0.5rem; }
+    .menu-card-sub { font-size: 0.72rem; color: var(--c-muted); letter-spacing: 0.06em; margin-bottom: 0.9rem; text-transform: uppercase; }
+    .menu-item-row {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      font-size: 0.82rem; color: var(--c-warm); padding: 0.28rem 0;
+      border-bottom: 1px solid rgba(42,34,26,0.6);
+    }
+    .menu-item-row:last-of-type { border-bottom: none; }
+    .menu-item-left { display: flex; flex-direction: column; gap: 0.1rem; }
+    .menu-item-desc { font-size: 0.7rem; color: var(--c-muted); line-height: 1.4; max-width: 260px; }
+    .menu-item-price { color: var(--c-orange); font-weight: 600; white-space: nowrap; padding-left: 1rem; }
+    .menu-item-note { font-size: 0.68rem; color: var(--c-muted); }
+
+    /* ── BIRYANI SPOTLIGHT ── */
+    .biryani-section {
+      position: relative; overflow: hidden;
+      border-top: 1px solid var(--c-border);
+    }
+    .biryani-bg {
+      position: absolute; inset: 0;
+      background: url('https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+      opacity: 0.18;
+    }
+    .biryani-inner {
+      position: relative; z-index: 1;
+      max-width: 1200px; margin: 0 auto; padding: 8rem 3rem;
+    }
+    .biryani-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: center;
+    }
+    .biryani-img {
+      width: 100%; aspect-ratio: 4/3; object-fit: cover;
+      border-radius: 2px; display: block;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    }
+    .biryani-items { display: flex; flex-direction: column; gap: 1.25rem; margin-top: 2.5rem; }
+    .biryani-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1.1rem 1.4rem;
+      background: rgba(30,25,16,0.8); border: 1px solid var(--c-border);
+      border-radius: 2px; backdrop-filter: blur(8px);
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .biryani-item:hover { border-color: rgba(247,168,24,0.35); background: rgba(40,33,20,0.9); }
+    .biryani-item-left { display: flex; flex-direction: column; gap: 0.15rem; }
+    .biryani-item-name { font-size: 1rem; color: var(--c-cream); font-weight: 500; }
+    .biryani-item-note { font-size: 0.72rem; color: var(--c-muted); }
+    .biryani-item-price {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.6rem; color: var(--c-orange); font-weight: 400;
+    }
+
+    /* ── FEATURED ── */
+    .featured-wrap { padding: 6rem 0 0; }
+    .featured-head { max-width: 1200px; margin: 0 auto; padding: 0 3rem 3rem; }
+    .featured-list { display: flex; flex-direction: column; gap: 3px; }
+    .featured-item { display: grid; grid-template-columns: 1fr 1fr; min-height: 420px; }
+    .featured-item.flip { direction: rtl; }
+    .featured-item.flip > * { direction: ltr; }
+    .feat-img-wrap { position: relative; overflow: hidden; }
+    .feat-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.65s ease; display: block; }
+    .featured-item:hover .feat-img { transform: scale(1.04); }
+    .feat-img-shade {
+      position: absolute; inset: 0;
+      background: linear-gradient(to right, transparent 60%, rgba(12,10,7,0.25));
+    }
+    .featured-item.flip .feat-img-shade { background: linear-gradient(to left, transparent 60%, rgba(12,10,7,0.25)); }
+    .feat-content {
+      background: var(--c-surface); display: flex; flex-direction: column;
+      justify-content: center; padding: 4rem;
+    }
+    .feat-num {
+      font-family: 'Cormorant Garamond', serif; font-size: 5.5rem;
+      font-weight: 300; color: rgba(247,168,24,0.13); line-height: 1; margin-bottom: -1rem;
+    }
+    .feat-title { font-size: 2.6rem; font-weight: 400; color: var(--c-cream); margin-bottom: 1rem; }
+    .feat-desc { font-size: 0.88rem; color: var(--c-warm); line-height: 1.75; margin-bottom: 1.5rem; }
+    .feat-price { font-family: 'Cormorant Garamond', serif; font-size: 2.1rem; color: var(--c-orange); }
+
+    /* ── HOURS ── */
+    .hours-section { text-align: center; }
+    .hours-cards { display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; margin-top: 2.5rem; }
+    .hours-card {
+      padding: 2.75rem 4rem; background: var(--c-surface);
+      border: 1px solid var(--c-border); border-radius: 2px; min-width: 260px;
+    }
+    .hours-micro { font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--c-muted); margin-bottom: 1rem; }
+    .hours-time { font-family: 'Cormorant Garamond', serif; font-size: 3rem; font-weight: 300; color: var(--c-orange); letter-spacing: 0.03em; }
+    .hours-sub { font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-muted); margin-top: 0.4rem; }
+    .hours-divider { width: 1px; height: 36px; background: var(--c-border); margin: 1.5rem auto; }
+    .hours-detail { font-size: 0.85rem; color: var(--c-warm); line-height: 1.65; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--c-surface); border-top: 1px solid var(--c-border);
+      padding: 4rem 3rem; text-align: center;
+    }
+    .footer-logo-canvas { height: 80px; width: auto; display: block; margin: 0 auto 1.25rem; }
+    .footer-tagline { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; font-style: italic; color: var(--c-warm); margin-bottom: 1.5rem; }
+    .footer-links { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .footer-links a { color: var(--c-muted); text-decoration: none; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--c-orange); }
+    .footer-copy { font-size: 0.72rem; color: var(--c-muted); letter-spacing: 0.08em; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 1024px) {
+      .section-inner { padding: 0 2rem; }
+      .menu-grid-top { grid-template-columns: repeat(2, 1fr); }
+      .about-grid { gap: 3.5rem; }
+      .biryani-grid { gap: 3rem; }
+      .biryani-inner { padding: 6rem 2rem; }
+      .feat-content { padding: 3rem; }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links, .nav-cta { display: none; }
+      .hamburger { display: flex; }
+      .nav-bar { padding: 1rem 1.5rem; }
+      .services-grid { grid-template-columns: 1fr; padding: 0 1.5rem !important; }
+      .svc-card { aspect-ratio: 3/2; }
+      .about-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+      .about-img-accent { display: none; }
+      .about-img-wrap { padding: 0; }
+      .menu-grid-top, .menu-grid-bot { grid-template-columns: 1fr; }
+      .biryani-grid { grid-template-columns: 1fr; }
+      .biryani-inner { padding: 5rem 1.5rem; }
+      .biryani-img { aspect-ratio: 16/9; }
+      .featured-item, .featured-item.flip { grid-template-columns: 1fr; min-height: auto; direction: ltr; }
+      .feat-img-wrap { aspect-ratio: 16/9; }
+      .feat-content { padding: 2.25rem; }
+      .feat-title { font-size: 2rem; }
+      .section { padding: 5rem 0; }
+      .hours-cards { flex-direction: column; align-items: center; }
+      .hours-card { padding: 2rem 2.5rem; width: 100%; max-width: 340px; }
+      footer { padding: 3.5rem 1.5rem; }
+    }
+
+    @media (max-width: 640px) {
+      .section { padding: 4rem 0; }
+      .section-inner { padding: 0 1.25rem; }
+      .section-title { font-size: clamp(2rem, 7vw, 2.6rem); }
+      .services-grid { padding: 0 1.25rem !important; }
+      .svc-card { aspect-ratio: 5/3; }
+      .svc-body { padding: 1.5rem; }
+      .svc-title { font-size: 1.65rem; }
+      .about-stats { gap: 1.75rem; }
+      .stat-num { font-size: 2.6rem; }
+      .menu-card-body { padding: 1.1rem; }
+      .biryani-inner { padding: 4rem 1.25rem; }
+      .biryani-item { padding: 0.9rem 1.1rem; }
+      .featured-head { padding: 0 1.25rem 2rem; }
+      .feat-content { padding: 1.75rem 1.25rem; }
+      .feat-title { font-size: 1.75rem; }
+      .feat-num { font-size: 4rem; }
+      .hours-time { font-size: 2.4rem; }
+      .hours-card { padding: 1.75rem 2rem; }
+      footer { padding: 3rem 1.25rem; }
+    }
+
+    @media (max-width: 520px) {
+      .hero-logo-canvas { height: 90px; }
+      .hero-headline { font-size: 3.4rem; }
+      .hero-sub br { display: none; }
+      .hero-badges { gap: 0.6rem; }
+      .hero-badge { font-size: 0.72rem; padding: 0.5rem 1rem; }
+      .section-inner { padding: 0 1rem; }
+    }
+
+    @media (max-width: 390px) {
+      .hero-headline { font-size: 2.9rem; }
+      .hero-logo-canvas { height: 74px; }
+      .section-title { font-size: 1.85rem; }
+      .nav-bar { padding: 0.85rem 1.1rem; }
+    }
+  </style>
 </head>
 <body>
 
-<!-- ═══════════════════════ LOGIN SCREEN ═══════════════════════ -->
-<div id="login-screen">
+  <!-- ── NAVIGATION ── -->
+  <nav class="nav-bar" id="navbar">
+    <canvas class="nav-logo-canvas" id="nav-logo" aria-label="Amogha"></canvas>
+    <ul class="nav-links">
+      <li><a href="#about">Our Story</a></li>
+      <li><a href="#menu">Menu</a></li>
+      <li><a href="#biryani">Biryani</a></li>
+      <li><a href="#hours">Visit Us</a></li>
+      <li><a href="admin.html" class="nav-owner">🔒 Owner Access</a></li>
+    </ul>
+    <a href="tel:+919513225959" class="nav-cta">Order Now</a>
+    <button class="hamburger" id="ham" onclick="toggleMenu()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
 
-  <div class="login-brand-area">
-    <canvas id="login-logo-canvas" role="img" aria-label="Amogha"></canvas>
-    <img id="login-logo-src" src="brand_assets/amogha-logo.jpeg" style="display:none" alt="">
-    <div class="login-divider"></div>
-    <div class="login-portal-label">KitchenOS — Staff Portal</div>
+  <!-- Mobile Menu -->
+  <div class="mobile-menu" id="mob-menu">
+    <button class="mobile-close" onclick="toggleMenu()">✕</button>
+    <a href="#about"   onclick="toggleMenu()">Our Story</a>
+    <a href="#menu"    onclick="toggleMenu()">Menu</a>
+    <a href="#biryani" onclick="toggleMenu()">Biryani</a>
+    <a href="#hours"   onclick="toggleMenu()">Visit Us</a>
+    <a href="admin.html" class="mob-owner" onclick="toggleMenu()">🔒 Owner Access</a>
   </div>
 
-  <div class="login-roles" id="login-roles">
-    <div class="login-role-card" style="--role-color:var(--amber);" onclick="selectLoginRole('admin',this)">
-      <span class="login-role-icon">👑</span>
-      <div class="login-role-name">Owner</div>
-      <div class="login-role-desc">Full access<br>All modules</div>
-    </div>
-    <div class="login-role-card" style="--role-color:var(--sage);" onclick="selectLoginRole('sales',this)">
-      <span class="login-role-icon">💳</span>
-      <div class="login-role-name">Cashier</div>
-      <div class="login-role-desc">POS &amp; Sales<br>Order management</div>
-    </div>
-    <div class="login-role-card" style="--role-color:var(--copper);" onclick="selectLoginRole('inventory',this)">
-      <span class="login-role-icon">🍳</span>
-      <div class="login-role-name">Chef</div>
-      <div class="login-role-desc">Inventory<br>Kitchen usage</div>
-    </div>
-  </div>
-
-  <div id="login-pin-area">
-    <div class="login-pin-title">Enter PIN — <span id="login-role-label" style="color:var(--amber);">—</span></div>
-    <div class="login-pin-dots" id="login-pin-dots">
-      <div class="login-pin-dot" id="pd0"></div>
-      <div class="login-pin-dot" id="pd1"></div>
-      <div class="login-pin-dot" id="pd2"></div>
-      <div class="login-pin-dot" id="pd3"></div>
-    </div>
-    <div class="login-numpad">
-      <button class="login-numpad-btn" onclick="loginPinPress('1')">1</button>
-      <button class="login-numpad-btn" onclick="loginPinPress('2')">2</button>
-      <button class="login-numpad-btn" onclick="loginPinPress('3')">3</button>
-      <button class="login-numpad-btn" onclick="loginPinPress('4')">4</button>
-      <button class="login-numpad-btn" onclick="loginPinPress('5')">5</button>
-      <button class="login-numpad-btn" onclick="loginPinPress('6')">6</button>
-      <button class="login-numpad-btn" onclick="loginPinPress('7')">7</button>
-      <button class="login-numpad-btn" onclick="loginPinPress('8')">8</button>
-      <button class="login-numpad-btn" onclick="loginPinPress('9')">9</button>
-      <button class="login-numpad-btn clear" onclick="loginPinBackspace()">⌫</button>
-      <button class="login-numpad-btn" onclick="loginPinPress('0')">0</button>
-      <button class="login-numpad-btn enter" onclick="loginPinSubmit()">Enter</button>
-    </div>
-    <div class="login-error" id="login-error"></div>
-    <div style="display:flex;gap:20px;align-items:center;">
-      <button class="login-back-btn" onclick="resetLoginRole()">← Change role</button>
-      <button class="login-forgot-btn" onclick="showForgotPin()">Forgot PIN?</button>
-    </div>
-  </div>
-
-  <!-- ── FORGOT PIN OVERLAY ── -->
-  <div id="forgot-pin-overlay">
-    <div class="forgot-pin-step-dots">
-      <div class="forgot-step-dot active" id="fdot0"></div>
-      <div class="forgot-step-dot" id="fdot1"></div>
-      <div class="forgot-step-dot" id="fdot2"></div>
-    </div>
-    <div class="forgot-pin-heading" id="forgot-heading">Reset PIN</div>
-    <div class="forgot-pin-sub" id="forgot-sub">—</div>
-
-    <!-- Numpad (reused for verify + new pin + confirm) -->
-    <div id="forgot-pin-dots" class="login-pin-dots">
-      <div class="login-pin-dot" id="fpd0"></div>
-      <div class="login-pin-dot" id="fpd1"></div>
-      <div class="login-pin-dot" id="fpd2"></div>
-      <div class="login-pin-dot" id="fpd3"></div>
-    </div>
-    <div class="login-numpad">
-      <button class="login-numpad-btn" onclick="fpPress('1')">1</button>
-      <button class="login-numpad-btn" onclick="fpPress('2')">2</button>
-      <button class="login-numpad-btn" onclick="fpPress('3')">3</button>
-      <button class="login-numpad-btn" onclick="fpPress('4')">4</button>
-      <button class="login-numpad-btn" onclick="fpPress('5')">5</button>
-      <button class="login-numpad-btn" onclick="fpPress('6')">6</button>
-      <button class="login-numpad-btn" onclick="fpPress('7')">7</button>
-      <button class="login-numpad-btn" onclick="fpPress('8')">8</button>
-      <button class="login-numpad-btn" onclick="fpPress('9')">9</button>
-      <button class="login-numpad-btn clear" onclick="fpBackspace()">⌫</button>
-      <button class="login-numpad-btn" onclick="fpPress('0')">0</button>
-      <button class="login-numpad-btn enter" id="fp-enter-btn" onclick="fpSubmit()">Next</button>
-    </div>
-    <div class="login-error" id="forgot-error"></div>
-    <button class="login-back-btn" onclick="closeForgotPin()">← Back to login</button>
-  </div>
-
-
-</div>
-
-<!-- ═══════════════════════ SIDEBAR OVERLAY ═══════════════════════ -->
-<div class="sidebar-overlay" onclick="closeSidebar()"></div>
-
-<!-- ═══════════════════════ SIDEBAR ═══════════════════════ -->
-<nav class="sidebar">
-  <div class="sidebar-logo">
-    <div class="brand">Kitchen<span>OS</span></div>
-    <div class="tagline">Inventory &amp; Sales</div>
-  </div>
-
-  <div class="sidebar-section" data-roles="admin">
-    <div class="sidebar-section-label">Overview</div>
-    <div class="nav-item active" data-roles="admin" onclick="navigate('dashboard')">
-      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-3a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z"/></svg>
-      Dashboard
-    </div>
-  </div>
-
-  <div class="sidebar-section" data-roles="admin,inventory">
-    <div class="sidebar-section-label">Kitchen</div>
-    <div class="nav-item" data-roles="admin,inventory" onclick="navigate('inventory')">
-      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-      Inventory
-      <span class="nav-badge" id="low-stock-badge" style="display:none">0</span>
-    </div>
-    <div class="nav-item" data-roles="admin,inventory" onclick="navigate('usage')">
-      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
-      Kitchen Usage
-    </div>
-  </div>
-
-  <div class="sidebar-section" data-roles="admin,sales">
-    <div class="sidebar-section-label">Finance</div>
-    <div class="nav-item" data-roles="admin,sales" onclick="navigate('sales')">
-      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-      Sales
-    </div>
-    <div class="nav-item" data-roles="admin" onclick="navigate('expenses')">
-      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 2.5 2 2.5-2 3.5 2z"/></svg>
-      Expenses
-    </div>
-    <div class="nav-item" data-roles="admin" onclick="navigate('reports')">
-      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-      Reports
-    </div>
-  </div>
-
-  <div class="sidebar-footer">
-    <div class="sidebar-date">
-      <strong id="sidebar-date-str">—</strong>
-      Cloud &amp; Dine-In Kitchen
-    </div>
-  </div>
-</nav>
-
-<!-- ═══════════════════════ MAIN ═══════════════════════ -->
-<div class="main">
-
-  <!-- TOPBAR -->
-  <div class="topbar">
-    <div style="display:flex;align-items:center;gap:8px;">
-      <button class="hamburger" id="hamburger-btn" onclick="toggleSidebar()" aria-label="Menu">
-        <span></span><span></span><span></span>
-      </button>
-      <div class="page-title" id="page-title">Dashboard</div>
-    </div>
-    <div class="topbar-actions">
-      <div class="session-badge">
-        <span class="session-role-text" id="session-role-label">—</span>
-        <button class="session-logout-btn" onclick="logoutUser()">Logout</button>
+  <!-- ── HERO ── -->
+  <section class="hero" id="home">
+    <div class="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <div class="hero-logo-wrap">
+        <canvas class="hero-logo-canvas" id="hero-logo" aria-label="Amogha"></canvas>
       </div>
-      <span class="today-chip" id="topbar-date">—</span>
+      <div class="hero-eyebrow">South Indian Home Kitchen</div>
+      <h1 class="hero-headline">Feel <em>Food</em></h1>
+      <p class="hero-sub">Authentic home-style South Indian cooking — every dish made from scratch,<br>served with warmth and tradition</p>
+      <div class="hero-badges">
+        <div class="hero-badge"><span class="dot"></span>Cloud Kitchen — We Deliver</div>
+        <div class="hero-badge"><span class="dot"></span>Dine-in Outlet — 11 AM to 10 PM</div>
+      </div>
+      <a href="#menu" class="hero-cta">Explore Our Menu</a>
     </div>
-  </div>
+    <div class="scroll-hint">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
 
-  <div class="content">
-
-    <!-- ────────────────── DASHBOARD ────────────────── -->
-    <div class="page active" id="page-dashboard">
-      <div class="stats-grid">
-        <div class="stat-card amber">
-          <div class="stat-label">Today's Revenue</div>
-          <div class="stat-value amber" id="dash-revenue">₹0</div>
-          <div class="stat-sub" id="dash-revenue-sub">0 orders today</div>
-        </div>
-        <div class="stat-card copper">
-          <div class="stat-label">Today's Expenses</div>
-          <div class="stat-value copper" id="dash-expenses">₹0</div>
-          <div class="stat-sub" id="dash-expenses-sub">0 entries today</div>
-        </div>
-        <div class="stat-card sage">
-          <div class="stat-label">Net Profit Today</div>
-          <div class="stat-value" id="dash-profit">₹0</div>
-          <div class="stat-sub">Revenue − Expenses</div>
-        </div>
-        <div class="stat-card ember">
-          <div class="stat-label">Low Stock Alerts</div>
-          <div class="stat-value ember" id="dash-lowstock">0</div>
-          <div class="stat-sub" id="dash-lowstock-sub">items need restocking</div>
+  <!-- ── HOW WE SERVE ── -->
+  <section class="section" id="services">
+    <div class="section-inner">
+      <p class="section-label reveal">How We Serve You</p>
+      <h2 class="section-title reveal">Two Ways to <em>Experience</em> Amogha</h2>
+    </div>
+    <div class="services-grid" style="margin-top:3.5rem;max-width:1200px;margin-left:auto;margin-right:auto;padding:0 3rem;">
+      <div class="svc-card reveal">
+        <div class="svc-bg" style="background-image:url('https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=900&q=80')"></div>
+        <div class="svc-overlay"></div>
+        <div class="svc-body">
+          <div class="svc-icon">🛵</div>
+          <h3 class="svc-title">Cloud Kitchen</h3>
+          <p class="svc-desc">Freshly cooked South Indian meals delivered straight to your door. Full menu available — Biryani, Thali, Curries and more.</p>
+          <span class="svc-pill">Call +91 95132 25959</span>
         </div>
       </div>
-
-      <!-- Low Stock Alerts -->
-      <div id="dash-alerts" class="section-gap"></div>
-
-      <div class="two-col">
-        <!-- Weekly Sales Chart -->
-        <div class="chart-container">
-          <div class="chart-label">Sales — Last 7 Days</div>
-          <div class="bar-chart" id="weekly-chart"></div>
-        </div>
-
-        <!-- Recent Activity -->
-        <div class="activity-feed">
-          <div class="table-header">
-            <div class="table-title">Recent Activity</div>
-          </div>
-          <div id="activity-list">
-            <div class="empty-state">
-              <div class="empty-icon">📋</div>
-              <p>No activity yet. Start by adding inventory items and recording sales.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Inventory Value Summary -->
-      <div style="margin-top:20px;" class="two-col">
-        <div class="chart-container">
-          <div class="chart-label">Inventory Summary</div>
-          <div id="inv-summary" style="font-size:0.78rem;line-height:2;color:var(--text-muted);margin-top:8px;"></div>
-        </div>
-        <div class="chart-container">
-          <div class="chart-label">Today's Breakdown</div>
-          <div id="today-breakdown" style="font-size:0.78rem;line-height:2;color:var(--text-muted);margin-top:8px;"></div>
+      <div class="svc-card reveal" style="transition-delay:0.15s">
+        <div class="svc-bg" style="background-image:url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80')"></div>
+        <div class="svc-overlay"></div>
+        <div class="svc-body">
+          <div class="svc-icon">🍽️</div>
+          <h3 class="svc-title">Dine-in Outlet</h3>
+          <p class="svc-desc">Come sit with us. A warm, welcoming space where every dish arrives fresh from the kitchen, just like home.</p>
+          <span class="svc-pill">Open 11 AM — 10 PM</span>
         </div>
       </div>
     </div>
+  </section>
 
-    <!-- ────────────────── INVENTORY ────────────────── -->
-    <div class="page" id="page-inventory">
-      <div class="table-wrapper">
-        <div class="table-header">
-          <div class="table-title">Stock Inventory</div>
-          <div style="display:flex;gap:10px;align-items:center;">
-            <input type="text" class="table-search" placeholder="Search items..." oninput="filterInventory(this.value)" />
-            <button class="btn btn-primary" onclick="openModal('inv')">
-              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-              Add Item
-            </button>
-          </div>
+  <!-- ── ABOUT ── -->
+  <section class="section about-surface" id="about">
+    <div class="section-inner">
+      <div class="about-grid">
+        <div class="about-img-wrap reveal">
+          <img class="about-img-main"
+               src="https://images.unsplash.com/photo-1599043513900-ed6fe01d3833?auto=format&fit=crop&w=600&q=80"
+               alt="South Indian cooking">
+          <img class="about-img-accent"
+               src="https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=400&q=80"
+               alt="Indian curry">
         </div>
-        <div class="filter-tabs" style="padding:12px 22px 0;">
-          <button class="filter-tab active" onclick="filterInventoryCategory('all',this)">All</button>
-          <button class="filter-tab" onclick="filterInventoryCategory('Vegetables',this)">Vegetables</button>
-          <button class="filter-tab" onclick="filterInventoryCategory('Meat & Seafood',this)">Meat &amp; Seafood</button>
-          <button class="filter-tab" onclick="filterInventoryCategory('Dairy',this)">Dairy</button>
-          <button class="filter-tab" onclick="filterInventoryCategory('Spices',this)">Spices</button>
-          <button class="filter-tab" onclick="filterInventoryCategory('Grains',this)">Grains</button>
-          <button class="filter-tab" onclick="filterInventoryCategory('Beverages',this)">Beverages</button>
-          <button class="filter-tab" onclick="filterInventoryCategory('Other',this)">Other</button>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Item Name</th>
-              <th>Category</th>
-              <th>In Stock</th>
-              <th>Unit</th>
-              <th>Min. Stock</th>
-              <th>Cost/Unit (₹)</th>
-              <th>Expiry</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="inv-tbody">
-            <tr><td colspan="9"><div class="empty-state"><div class="empty-icon">📦</div><p>No items yet. Click "Add Item" to start building your inventory.</p></div></td></tr>
-          </tbody>
-        </table>
-        <div class="summary-row" id="inv-summary-row"></div>
-      </div>
-    </div>
-
-    <!-- ────────────────── KITCHEN USAGE ────────────────── -->
-    <div class="page" id="page-usage">
-      <div class="table-wrapper">
-        <div class="table-header">
-          <div class="table-title">Kitchen Usage Log</div>
-          <div style="display:flex;gap:10px;align-items:center;">
-            <input type="date" id="usage-date-filter" class="table-search" style="width:150px;" oninput="renderUsage()" />
-            <button class="btn btn-primary" onclick="openModal('usage')">
-              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-              Log Usage
-            </button>
-          </div>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Time</th>
-              <th>Ingredient</th>
-              <th>Quantity Used</th>
-              <th>Unit</th>
-              <th>Used For</th>
-              <th>Meal Service</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="usage-tbody">
-            <tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🍳</div><p>No usage logged. Record ingredients consumed during cooking.</p></div></td></tr>
-          </tbody>
-        </table>
-        <div class="summary-row" id="usage-summary-row"></div>
-      </div>
-    </div>
-
-    <!-- ────────────────── SALES ────────────────── -->
-    <div class="page" id="page-sales">
-
-      <!-- View Toggle -->
-      <div style="display:flex;gap:8px;margin-bottom:20px;align-items:center;justify-content:space-between;">
-        <div style="display:flex;gap:8px;">
-          <button class="filter-tab active" id="tab-pos" onclick="switchSalesView('pos')">🧾 POS — New Order</button>
-          <button class="filter-tab" id="tab-history" onclick="switchSalesView('history')">📋 Order History</button>
-        </div>
-        <div style="display:flex;gap:16px;font-size:0.72rem;color:var(--text-muted);">
-          <span>Today: <strong style="color:var(--amber);" id="sales-today-total2">₹0</strong></span>
-          <span>Orders: <strong style="color:var(--text);" id="sales-today-count2">0</strong></span>
-          <span>Dine-In: <strong style="color:var(--sage);" id="sales-dinein2">₹0</strong></span>
-          <span>Cloud: <strong style="color:var(--sky);" id="sales-cloud2">₹0</strong></span>
-        </div>
-      </div>
-
-      <!-- ── POS VIEW ── -->
-      <div id="pos-view">
-        <div class="pos-layout">
-
-          <!-- LEFT: MENU -->
-          <div class="pos-menu-panel">
-            <!-- Category Tabs -->
-            <div class="pos-cat-tabs" id="pos-cat-tabs"></div>
-            <!-- Items Grid -->
-            <div class="pos-items-grid" id="pos-items-grid"></div>
-          </div>
-
-          <!-- RIGHT: CART -->
-          <div class="pos-cart-panel">
-            <div class="pos-cart-head">
-              <span style="font-family:'Cormorant Garamond',serif;font-size:1.1rem;color:var(--text);">Current Order</span>
-              <button class="btn btn-danger btn-sm" onclick="clearCart()">Clear</button>
-            </div>
-
-            <!-- Order Type -->
-            <div class="pos-order-type">
-              <button class="pos-type-btn active" id="otype-dinein" onclick="setOrderType('Dine-In',this)">Dine-In</button>
-              <button class="pos-type-btn" id="otype-cloud" onclick="setOrderType('Cloud Kitchen',this)">Cloud</button>
-              <button class="pos-type-btn" id="otype-takeaway" onclick="setOrderType('Takeaway',this)">Takeaway</button>
-            </div>
-
-            <!-- Table / Notes -->
-            <input type="text" id="pos-notes" placeholder="Table no. / Customer name / Order ID..." class="table-search" style="width:100%;margin-bottom:12px;" />
-
-            <!-- Cart Items -->
-            <div class="pos-cart-items" id="pos-cart-items">
-              <div class="pos-cart-empty">
-                <div style="font-size:2rem;opacity:0.3;">🍽</div>
-                <div style="font-size:0.75rem;color:var(--text-dim);margin-top:8px;">Tap menu items to add</div>
-              </div>
-            </div>
-
-            <!-- Totals -->
-            <div class="pos-totals">
-              <div class="pos-total-row"><span>Subtotal</span><span id="cart-subtotal">₹0</span></div>
-              <div class="pos-total-row grand"><span>Total</span><span id="cart-total" style="color:var(--amber);">₹0</span></div>
-            </div>
-
-            <!-- Payment -->
-            <div style="margin-bottom:12px;">
-              <label style="font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;display:block;">Payment Method</label>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                <button class="pos-pay-btn active" id="pay-cash" onclick="setPayment('Cash',this)">Cash</button>
-                <button class="pos-pay-btn" id="pay-upi" onclick="setPayment('UPI',this)">UPI</button>
-                <button class="pos-pay-btn" id="pay-card" onclick="setPayment('Card',this)">Card</button>
-                <button class="pos-pay-btn" id="pay-online" onclick="setPayment('Online (Swiggy/Zomato)',this)">Swiggy/Zomato</button>
-              </div>
-            </div>
-
-            <!-- Place Order -->
-            <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;font-size:0.9rem;" onclick="placeOrder()">
-              Place Order
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ── HISTORY VIEW ── -->
-      <div id="history-view" style="display:none;">
-        <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px;">
-          <div class="stat-card amber">
-            <div class="stat-label">Total Sales Today</div>
-            <div class="stat-value amber" id="sales-today-total">₹0</div>
-            <div class="stat-sub" id="sales-today-count">0 orders</div>
-          </div>
-          <div class="stat-card sage">
-            <div class="stat-label">Dine-In Revenue</div>
-            <div class="stat-value sage" id="sales-dinein">₹0</div>
-            <div class="stat-sub">Today</div>
-          </div>
-          <div class="stat-card" style="border-color:var(--border);">
-            <div class="stat-label">Cloud Kitchen Revenue</div>
-            <div class="stat-value sky" id="sales-cloud" style="color:var(--sky);">₹0</div>
-            <div class="stat-sub">Today</div>
-          </div>
-        </div>
-        <div class="table-wrapper">
-          <div class="table-header">
-            <div class="table-title">Order History</div>
-            <div style="display:flex;gap:10px;align-items:center;">
-              <input type="date" id="sales-date-filter" class="table-search" style="width:150px;" oninput="renderSales()" />
-            </div>
-          </div>
-          <div class="filter-tabs" style="padding:12px 22px 0;">
-            <button class="filter-tab active" onclick="filterSaleType('all',this)">All Orders</button>
-            <button class="filter-tab" onclick="filterSaleType('Dine-In',this)">Dine-In</button>
-            <button class="filter-tab" onclick="filterSaleType('Cloud Kitchen',this)">Cloud Kitchen</button>
-            <button class="filter-tab" onclick="filterSaleType('Takeaway',this)">Takeaway</button>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th><th>Time</th><th>Order #</th><th>Items</th>
-                <th>Type</th><th>Payment</th><th>Amount (₹)</th><th>Notes</th><th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="sales-tbody">
-              <tr><td colspan="9"><div class="empty-state"><div class="empty-icon">💰</div><p>No sales recorded yet.</p></div></td></tr>
-            </tbody>
-          </table>
-          <div class="summary-row" id="sales-summary-row"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ────────────────── EXPENSES ────────────────── -->
-    <div class="page" id="page-expenses">
-      <div class="table-wrapper">
-        <div class="table-header">
-          <div class="table-title">Expense Tracker</div>
-          <div style="display:flex;gap:10px;align-items:center;">
-            <input type="date" id="exp-date-filter" class="table-search" style="width:150px;" oninput="renderExpenses()" />
-            <button class="btn btn-primary" onclick="openModal('expense')">
-              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-              Add Expense
-            </button>
-          </div>
-        </div>
-        <div class="filter-tabs" style="padding:12px 22px 0;">
-          <button class="filter-tab active" onclick="filterExpenseType('all',this)">All</button>
-          <button class="filter-tab" onclick="filterExpenseType('Ingredients',this)">Ingredients</button>
-          <button class="filter-tab" onclick="filterExpenseType('Utilities',this)">Utilities</button>
-          <button class="filter-tab" onclick="filterExpenseType('Staff',this)">Staff</button>
-          <button class="filter-tab" onclick="filterExpenseType('Equipment',this)">Equipment</button>
-          <button class="filter-tab" onclick="filterExpenseType('Packaging',this)">Packaging</button>
-          <button class="filter-tab" onclick="filterExpenseType('Other',this)">Other</button>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Category</th>
-              <th>Description</th>
-              <th>Payment</th>
-              <th>Amount (₹)</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="exp-tbody">
-            <tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🧾</div><p>No expenses recorded. Track your daily kitchen costs here.</p></div></td></tr>
-          </tbody>
-        </table>
-        <div class="summary-row" id="exp-summary-row"></div>
-      </div>
-    </div>
-
-    <!-- ────────────────── REPORTS ────────────────── -->
-    <div class="page" id="page-reports">
-      <div class="stats-grid" style="margin-bottom:22px;">
-        <div class="stat-card amber">
-          <div class="stat-label">Total Revenue (All Time)</div>
-          <div class="stat-value amber" id="rep-revenue">₹0</div>
-          <div class="stat-sub" id="rep-orders">0 total orders</div>
-        </div>
-        <div class="stat-card copper">
-          <div class="stat-label">Total Expenses (All Time)</div>
-          <div class="stat-value copper" id="rep-expenses">₹0</div>
-          <div class="stat-sub">All categories</div>
-        </div>
-        <div class="stat-card sage">
-          <div class="stat-label">Net Profit (All Time)</div>
-          <div class="stat-value" id="rep-profit">₹0</div>
-          <div class="stat-sub">Revenue − Expenses</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Avg. Daily Revenue</div>
-          <div class="stat-value" id="rep-avg" style="color:var(--sky);">₹0</div>
-          <div class="stat-sub">Based on active days</div>
-        </div>
-      </div>
-
-      <div class="two-col">
-        <div class="chart-container">
-          <div class="chart-label">Expense Breakdown by Category</div>
-          <div id="exp-breakdown" style="margin-top:12px;"></div>
-        </div>
-        <div class="chart-container">
-          <div class="chart-label">Usage by Ingredient (Top 10)</div>
-          <div id="usage-breakdown" style="margin-top:12px;"></div>
-        </div>
-      </div>
-
-      <div style="margin-top:20px;" class="table-wrapper">
-        <div class="table-header">
-          <div class="table-title">Daily P&amp;L Summary</div>
-        </div>
-        <table>
-          <thead>
-            <tr><th>Date</th><th>Revenue</th><th>Expenses</th><th>Net Profit</th><th>Orders</th><th>Margin</th></tr>
-          </thead>
-          <tbody id="pnl-tbody">
-            <tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📊</div><p>No data yet. Start recording sales and expenses.</p></div></td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-  </div><!-- /content -->
-</div><!-- /main -->
-
-<!-- ═══════════════════ MODALS ═══════════════════ -->
-
-<!-- ADD/EDIT INVENTORY ITEM -->
-<div class="modal-overlay" id="modal-inv">
-  <div class="modal">
-    <div class="modal-head">
-      <h3 id="inv-modal-title">Add Inventory Item</h3>
-      <button class="modal-close" onclick="closeModal('inv')">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="form-grid">
-        <div class="form-group span-2">
-          <label>Item Name *</label>
-          <input type="text" id="inv-name" placeholder="e.g. Tomatoes" />
-        </div>
-        <div class="form-group">
-          <label>Category *</label>
-          <select id="inv-category">
-            <option>Vegetables</option>
-            <option>Meat &amp; Seafood</option>
-            <option>Dairy</option>
-            <option>Spices</option>
-            <option>Grains</option>
-            <option>Beverages</option>
-            <option>Other</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Unit *</label>
-          <select id="inv-unit">
-            <option>kg</option>
-            <option>g</option>
-            <option>L</option>
-            <option>mL</option>
-            <option>pcs</option>
-            <option>dozen</option>
-            <option>box</option>
-            <option>packet</option>
-            <option>bottle</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Current Quantity *</label>
-          <input type="number" id="inv-qty" placeholder="0" min="0" step="0.01" />
-        </div>
-        <div class="form-group">
-          <label>Minimum Stock Level *</label>
-          <input type="number" id="inv-min" placeholder="0" min="0" step="0.01" />
-        </div>
-        <div class="form-group">
-          <label>Cost per Unit (₹)</label>
-          <input type="number" id="inv-cost" placeholder="0.00" min="0" step="0.01" />
-        </div>
-        <div class="form-group">
-          <label>Expiry / Best Before</label>
-          <input type="date" id="inv-expiry" />
-        </div>
-        <div class="form-group span-2">
-          <label>Notes</label>
-          <textarea id="inv-notes" placeholder="Supplier, storage notes..."></textarea>
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('inv')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveInventory()">Save Item</button>
-    </div>
-  </div>
-</div>
-
-<!-- ADJUST STOCK -->
-<div class="modal-overlay" id="modal-adjust">
-  <div class="modal">
-    <div class="modal-head">
-      <h3>Adjust Stock — <span id="adjust-item-name">—</span></h3>
-      <button class="modal-close" onclick="closeModal('adjust')">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="form-grid">
-        <div class="form-group">
-          <label>Current Stock</label>
-          <input type="text" id="adjust-current" readonly style="opacity:0.6;" />
-        </div>
-        <div class="form-group">
-          <label>Adjustment Type</label>
-          <select id="adjust-type">
-            <option value="add">Add Stock (Purchase)</option>
-            <option value="set">Set Exact Quantity</option>
-            <option value="subtract">Remove Stock</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Quantity</label>
-          <input type="number" id="adjust-qty" placeholder="0" min="0" step="0.01" />
-        </div>
-        <div class="form-group">
-          <label>Reason</label>
-          <input type="text" id="adjust-reason" placeholder="Purchase, wastage, correction..." />
-        </div>
-        <div class="form-group span-2" id="adjust-cost-row">
-          <label>Purchase Cost per Unit (₹) <span style="color:var(--amber);font-size:0.6rem;">— auto-creates expense on purchase</span></label>
-          <input type="number" id="adjust-unit-cost" placeholder="Leave blank to use saved cost" min="0" step="0.01" />
-        </div>
-        <div class="form-group span-2" id="adjust-expense-preview" style="display:none;">
-          <div style="background:rgba(76,175,125,0.08);border:1px solid rgba(76,175,125,0.2);border-radius:var(--r);padding:10px 14px;font-size:0.75rem;color:var(--sage);">
-            ✓ An expense entry will be auto-created for this purchase
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('adjust')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveAdjustment()">Apply</button>
-    </div>
-  </div>
-</div>
-
-<!-- LOG KITCHEN USAGE -->
-<div class="modal-overlay" id="modal-usage">
-  <div class="modal">
-    <div class="modal-head">
-      <h3>Log Kitchen Usage</h3>
-      <button class="modal-close" onclick="closeModal('usage')">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="form-grid">
-        <div class="form-group span-2">
-          <label>Ingredient / Item *</label>
-          <select id="usage-item">
-            <option value="">Select ingredient...</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Quantity Used *</label>
-          <input type="number" id="usage-qty" placeholder="0" min="0" step="0.01" />
-        </div>
-        <div class="form-group">
-          <label>Unit</label>
-          <input type="text" id="usage-unit" readonly style="opacity:0.6;" placeholder="auto-filled" />
-        </div>
-        <div class="form-group">
-          <label>Used For / Dish *</label>
-          <input type="text" id="usage-purpose" placeholder="e.g. Butter Chicken, Prep..." />
-        </div>
-        <div class="form-group">
-          <label>Meal Service</label>
-          <select id="usage-service">
-            <option>Breakfast</option>
-            <option>Lunch</option>
-            <option>Dinner</option>
-            <option>Prep</option>
-            <option>All Day</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Date</label>
-          <input type="date" id="usage-date" />
-        </div>
-        <div class="form-group">
-          <label>Time</label>
-          <input type="time" id="usage-time" />
-        </div>
-      </div>
-      <div id="usage-stock-warn" style="display:none;margin-top:14px;" class="alert-card">
-        <span class="alert-icon">⚠</span>
-        <span id="usage-warn-text">Insufficient stock</span>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('usage')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveUsage()">Log Usage</button>
-    </div>
-  </div>
-</div>
-
-<!-- RECORD SALE -->
-<div class="modal-overlay" id="modal-sale">
-  <div class="modal">
-    <div class="modal-head">
-      <h3 id="sale-modal-title">Record Sale</h3>
-      <button class="modal-close" onclick="closeModal('sale')">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="form-grid">
-        <div class="form-group span-2">
-          <label>Items / Description *</label>
-          <input type="text" id="sale-items" placeholder="e.g. Butter Chicken x2, Naan x4..." />
-        </div>
-        <div class="form-group">
-          <label>Order Type *</label>
-          <select id="sale-type">
-            <option>Dine-In</option>
-            <option>Cloud Kitchen</option>
-            <option>Takeaway</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Payment Method</label>
-          <select id="sale-payment">
-            <option>Cash</option>
-            <option>UPI</option>
-            <option>Card</option>
-            <option>Online (Swiggy/Zomato)</option>
-            <option>Other</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Amount (₹) *</label>
-          <input type="number" id="sale-amount" placeholder="0.00" min="0" step="0.01" />
-        </div>
-        <div class="form-group">
-          <label>Date</label>
-          <input type="date" id="sale-date" />
-        </div>
-        <div class="form-group span-2">
-          <label>Notes / Table No.</label>
-          <input type="text" id="sale-notes" placeholder="Table 4, Swiggy order #..." />
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('sale')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveSale()">Record Sale</button>
-    </div>
-  </div>
-</div>
-
-<!-- ADD EXPENSE -->
-<div class="modal-overlay" id="modal-expense">
-  <div class="modal">
-    <div class="modal-head">
-      <h3 id="expense-modal-title">Add Expense</h3>
-      <button class="modal-close" onclick="closeModal('expense')">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="form-grid">
-        <div class="form-group">
-          <label>Category *</label>
-          <select id="exp-cat">
-            <option>Ingredients</option>
-            <option>Utilities</option>
-            <option>Staff</option>
-            <option>Equipment</option>
-            <option>Packaging</option>
-            <option>Rent</option>
-            <option>Marketing</option>
-            <option>Other</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Amount (₹) *</label>
-          <input type="number" id="exp-amount" placeholder="0.00" min="0" step="0.01" />
-        </div>
-        <div class="form-group span-2">
-          <label>Description *</label>
-          <input type="text" id="exp-desc" placeholder="e.g. Onions 10kg from market..." />
-        </div>
-        <div class="form-group">
-          <label>Payment Method</label>
-          <select id="exp-payment">
-            <option>Cash</option>
-            <option>UPI</option>
-            <option>Card</option>
-            <option>Credit (Pay Later)</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Date</label>
-          <input type="date" id="exp-date" />
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('expense')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveExpense()">Add Expense</button>
-    </div>
-  </div>
-</div>
-
-<!-- CONFIRM DELETE -->
-<div class="modal-overlay" id="modal-confirm">
-  <div class="modal" style="max-width:380px;">
-    <div class="modal-head">
-      <h3>Confirm Delete</h3>
-      <button class="modal-close" onclick="closeModal('confirm')">✕</button>
-    </div>
-    <div class="modal-body">
-      <p style="font-size:0.82rem;color:var(--text-muted);line-height:1.7;" id="confirm-text">Are you sure you want to delete this record? This action cannot be undone.</p>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('confirm')">Cancel</button>
-      <button class="btn btn-danger" onclick="executeDelete()">Delete</button>
-    </div>
-  </div>
-</div>
-
-<!-- ═══════════════════ JAVASCRIPT ═══════════════════ -->
-<script>
-// ─── STATE ───────────────────────────────────────────────
-const DB = {
-  get: (k)    => JSON.parse(localStorage.getItem('kos_'+k) || '[]'),
-  set: (k, v) => localStorage.setItem('kos_'+k, JSON.stringify(v)),
-};
-
-let activePersona = localStorage.getItem('kos_persona') || 'admin';
-let currentPage = 'dashboard';
-let editId = null;
-let deleteCallback = null;
-let invCategoryFilter = 'all';
-let invSearchFilter = '';
-let saleTypeFilter = 'all';
-let expCategoryFilter = 'all';
-
-// ─── PERSONA & NAVIGATION ────────────────────────────────
-function changePersona(role) {
-  activePersona = role;
-  localStorage.setItem('kos_persona', role);
-  applyPersona();
-}
-
-function applyPersona() {
-  document.body.dataset.persona = activePersona;
-  // Update sidebar + bottom nav visibility
-  document.querySelectorAll('[data-roles]').forEach(el => {
-    const roles = el.getAttribute('data-roles').split(',');
-    el.style.display = roles.includes(activePersona) ? '' : 'none';
-  });
-
-  // Redirect if current page is not allowed
-  const allowedPages = {
-    'admin': ['dashboard', 'inventory', 'usage', 'sales', 'expenses', 'reports'],
-    'sales': ['sales'],
-    'inventory': ['inventory', 'usage']
-  };
-
-  if (!allowedPages[activePersona].includes(currentPage)) {
-    navigate(allowedPages[activePersona][0]);
-  } else {
-    navigate(currentPage);
-  }
-}
-
-function navigate(page) {
-  if (page !== 'sales') closeMobileCart();
-  currentPage = page;
-  document.body.dataset.page = page;
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  document.getElementById('page-' + page).classList.add('active');
-  document.querySelectorAll('.nav-item').forEach(n => {
-    if (n.getAttribute('onclick')?.includes("'"+page+"'")) n.classList.add('active');
-  });
-  syncBottomNav(page);
-  const titles = {dashboard:'Dashboard',inventory:'Inventory',usage:'Kitchen Usage',sales:'Sales',expenses:'Expenses',reports:'Reports'};
-  document.getElementById('page-title').textContent = titles[page];
-  refreshPage(page);
-}
-
-function refreshPage(page) {
-  if (page==='dashboard')  renderDashboard();
-  if (page==='inventory')  renderInventory();
-  if (page==='usage')      { setTodayDate('usage-date-filter'); renderUsage(); }
-  if (page==='sales')      { initPOS(); updateSalesMiniStats(); }
-  if (page==='expenses')   { setTodayDate('exp-date-filter'); renderExpenses(); }
-  if (page==='reports')    renderReports();
-}
-
-// ─── DATE HELPERS ─────────────────────────────────────────
-function today() {
-  return new Date().toISOString().split('T')[0];
-}
-
-function now() {
-  return new Date().toTimeString().slice(0,5);
-}
-
-function formatDate(d) {
-  if(!d) return '—';
-  const dt = new Date(d + 'T00:00:00');
-  return dt.toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'});
-}
-
-function setTodayDate(id) {
-  const el = document.getElementById(id);
-  if(el && !el.value) el.value = today();
-}
-
-function initDates() {
-  const now2 = new Date();
-  const opts = {weekday:'long',year:'numeric',month:'long',day:'numeric'};
-  const ds = now2.toLocaleDateString('en-IN', opts);
-  document.getElementById('sidebar-date-str').textContent = ds;
-  document.getElementById('topbar-date').textContent = now2.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
-}
-
-// ─── MODAL HELPERS ────────────────────────────────────────
-function openModal(type) {
-  editId = null;
-  if(type==='inv') {
-    document.getElementById('inv-modal-title').textContent = 'Add Inventory Item';
-    ['inv-name','inv-qty','inv-min','inv-cost','inv-notes','inv-expiry'].forEach(id => {
-      const el = document.getElementById(id);
-      if(el) el.value = '';
-    });
-    document.getElementById('inv-category').value = 'Vegetables';
-    document.getElementById('inv-unit').value = 'kg';
-  }
-  if(type==='usage') {
-    populateUsageItems();
-    document.getElementById('usage-date').value = today();
-    document.getElementById('usage-time').value = now();
-    document.getElementById('usage-qty').value = '';
-    document.getElementById('usage-purpose').value = '';
-    document.getElementById('usage-unit').value = '';
-    document.getElementById('usage-stock-warn').style.display = 'none';
-  }
-  if(type==='sale') {
-    document.getElementById('sale-modal-title').textContent = 'Record Sale';
-    document.getElementById('sale-date').value = today();
-    ['sale-items','sale-amount','sale-notes'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('sale-type').value = 'Dine-In';
-    document.getElementById('sale-payment').value = 'Cash';
-  }
-  if(type==='expense') {
-    document.getElementById('expense-modal-title').textContent = 'Add Expense';
-    document.getElementById('exp-date').value = today();
-    ['exp-amount','exp-desc'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('exp-cat').value = 'Ingredients';
-    document.getElementById('exp-payment').value = 'Cash';
-  }
-  document.getElementById('modal-' + type).classList.add('open');
-}
-
-function closeModal(type) {
-  document.getElementById('modal-' + type).classList.remove('open');
-  editId = null;
-}
-
-// Close modal on overlay click
-document.querySelectorAll('.modal-overlay').forEach(overlay => {
-  overlay.addEventListener('click', e => {
-    if(e.target === overlay) {
-      overlay.classList.remove('open');
-      editId = null;
-    }
-  });
-});
-
-// ─── INVENTORY ────────────────────────────────────────────
-function saveInventory() {
-  const name = document.getElementById('inv-name').value.trim();
-  const qty  = parseFloat(document.getElementById('inv-qty').value) || 0;
-  const min  = parseFloat(document.getElementById('inv-min').value) || 0;
-  const cost = parseFloat(document.getElementById('inv-cost').value) || 0;
-  if(!name) return alert('Please enter an item name.');
-  const inv = DB.get('inventory');
-  const item = {
-    id: editId || Date.now(),
-    name,
-    category: document.getElementById('inv-category').value,
-    unit: document.getElementById('inv-unit').value,
-    quantity: qty,
-    minStock: min,
-    costPerUnit: cost,
-    expiryDate: document.getElementById('inv-expiry').value || '',
-    notes: document.getElementById('inv-notes').value.trim(),
-    lastUpdated: today(),
-  };
-  if(editId) {
-    const idx = inv.findIndex(i => i.id === editId);
-    if(idx !== -1) inv[idx] = item;
-  } else {
-    inv.push(item);
-    addActivity('stock', `Added "${name}" to inventory (${qty} ${item.unit})`);
-    if(qty > 0 && cost > 0) {
-      autoCreateExpense(name, qty, item.unit, cost, today());
-    }
-  }
-  DB.set('inventory', inv);
-  closeModal('inv');
-  renderInventory();
-  updateLowStockBadge();
-}
-
-function editInventory(id) {
-  const inv = DB.get('inventory');
-  const item = inv.find(i => i.id === id);
-  if(!item) return;
-  editId = id;
-  document.getElementById('inv-modal-title').textContent = 'Edit Inventory Item';
-  document.getElementById('inv-name').value = item.name;
-  document.getElementById('inv-category').value = item.category;
-  document.getElementById('inv-unit').value = item.unit;
-  document.getElementById('inv-qty').value = item.quantity;
-  document.getElementById('inv-min').value = item.minStock;
-  document.getElementById('inv-cost').value = item.costPerUnit;
-  document.getElementById('inv-expiry').value = item.expiryDate || '';
-  document.getElementById('inv-notes').value = item.notes || '';
-  document.getElementById('modal-inv').classList.add('open');
-}
-
-function openAdjust(id) {
-  const inv = DB.get('inventory');
-  const item = inv.find(i => i.id === id);
-  if(!item) return;
-  editId = id;
-  document.getElementById('adjust-item-name').textContent = item.name;
-  document.getElementById('adjust-current').value = item.quantity + ' ' + item.unit;
-  document.getElementById('adjust-qty').value = '';
-  document.getElementById('adjust-reason').value = '';
-  document.getElementById('adjust-unit-cost').value = item.costPerUnit || '';
-  document.getElementById('adjust-type').value = 'add';
-  toggleAdjustCostRow();
-  document.getElementById('modal-adjust').classList.add('open');
-}
-
-function toggleAdjustCostRow() {
-  const type = document.getElementById('adjust-type').value;
-  const show = type === 'add';
-  document.getElementById('adjust-cost-row').style.display = show ? '' : 'none';
-  document.getElementById('adjust-expense-preview').style.display = show ? '' : 'none';
-}
-
-document.getElementById('adjust-type')?.addEventListener('change', toggleAdjustCostRow);
-
-function saveAdjustment() {
-  const inv = DB.get('inventory');
-  const idx = inv.findIndex(i => i.id === editId);
-  if(idx === -1) return;
-  const qty      = parseFloat(document.getElementById('adjust-qty').value) || 0;
-  const type     = document.getElementById('adjust-type').value;
-  const reason   = document.getElementById('adjust-reason').value.trim() || 'Stock adjustment';
-  const unitCost = parseFloat(document.getElementById('adjust-unit-cost').value) || inv[idx].costPerUnit || 0;
-  let newQty = inv[idx].quantity;
-  if(type === 'add')           newQty += qty;
-  else if(type === 'set')      newQty  = qty;
-  else if(type === 'subtract') newQty  = Math.max(0, newQty - qty);
-  if(type === 'add' && unitCost > 0 && qty > 0) {
-    if(unitCost !== inv[idx].costPerUnit && unitCost > 0) inv[idx].costPerUnit = unitCost;
-    autoCreateExpense(inv[idx].name, qty, inv[idx].unit, unitCost, today());
-  }
-  inv[idx].quantity = Math.round(newQty * 1000) / 1000;
-  inv[idx].lastUpdated = today();
-  DB.set('inventory', inv);
-  addActivity('stock', `Stock adjusted: "${inv[idx].name}" → ${inv[idx].quantity} ${inv[idx].unit} (${reason})`);
-  closeModal('adjust');
-  renderInventory();
-  updateLowStockBadge();
-}
-
-function deleteInventory(id) {
-  const inv = DB.get('inventory');
-  const item = inv.find(i => i.id === id);
-  document.getElementById('confirm-text').textContent = `Delete "${item?.name}" from inventory? All usage logs referencing this item will remain.`;
-  deleteCallback = () => {
-    DB.set('inventory', inv.filter(i => i.id !== id));
-    renderInventory();
-    updateLowStockBadge();
-  };
-  document.getElementById('modal-confirm').classList.add('open');
-}
-
-function renderInventory() {
-  let inv = DB.get('inventory');
-  if(invCategoryFilter !== 'all') inv = inv.filter(i => i.category === invCategoryFilter);
-  if(invSearchFilter) inv = inv.filter(i => i.name.toLowerCase().includes(invSearchFilter.toLowerCase()));
-  const tbody = document.getElementById('inv-tbody');
-  if(!inv.length) {
-    tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">📦</div><p>No items match your filter.</p></div></td></tr>';
-    document.getElementById('inv-summary-row').innerHTML = '';
-    return;
-  }
-  tbody.innerHTML = inv.map(item => {
-    const status = stockStatus(item);
-    const expHtml = item.expiryDate ? `<span style="font-size:0.72rem;color:${isExpiringSoon(item.expiryDate)?'var(--ember)':'var(--text-muted)'}">${formatDate(item.expiryDate)}</span>` : '<span style="color:var(--text-dim);">—</span>';
-    return `<tr>
-      <td><strong>${escHtml(item.name)}</strong>${item.notes ? `<br><span style="font-size:0.65rem;color:var(--text-muted);">${escHtml(item.notes)}</span>` : ''}</td>
-      <td><span class="cat-tag">${item.category}</span></td>
-      <td><strong style="color:${item.quantity <= item.minStock ? 'var(--ember)' : 'var(--text)'}">${item.quantity}</strong></td>
-      <td style="color:var(--text-muted);">${item.unit}</td>
-      <td style="color:var(--text-muted);">${item.minStock}</td>
-      <td style="color:var(--amber);">₹${item.costPerUnit.toFixed(2)}</td>
-      <td>${expHtml}</td>
-      <td><span class="stock-badge stock-${status.cls}"><span class="stock-dot"></span>${status.label}</span></td>
-      <td>
-        <div class="action-row">
-          <button class="btn btn-ghost btn-sm" onclick="openAdjust(${item.id})">Adjust</button>
-          <button class="btn btn-ghost btn-sm" onclick="editInventory(${item.id})">Edit</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteInventory(${item.id})">Del</button>
-        </div>
-      </td>
-    </tr>`;
-  }).join('');
-  const total = inv.reduce((s,i) => s + i.quantity * i.costPerUnit, 0);
-  document.getElementById('inv-summary-row').innerHTML = `<span>Total Items: <strong>${inv.length}</strong></span><span>Estimated Stock Value: <strong style="color:var(--amber);">₹${total.toFixed(2)}</strong></span>`;
-}
-
-function stockStatus(item) {
-  if(item.quantity <= 0)               return {cls:'critical', label:'Out of Stock'};
-  if(item.quantity <= item.minStock)   return {cls:'critical', label:'Critical'};
-  if(item.quantity <= item.minStock * 2) return {cls:'low',   label:'Low'};
-  return {cls:'ok', label:'In Stock'};
-}
-
-function isExpiringSoon(d) {
-  if(!d) return false;
-  const diff = (new Date(d) - new Date()) / 86400000;
-  return diff >= 0 && diff <= 3;
-}
-
-function filterInventory(val) {
-  invSearchFilter = val;
-  renderInventory();
-}
-
-function filterInventoryCategory(cat, el) {
-  invCategoryFilter = cat;
-  document.querySelectorAll('#page-inventory .filter-tab').forEach(t => t.classList.remove('active'));
-  el.classList.add('active');
-  renderInventory();
-}
-
-function updateLowStockBadge() {
-  const inv = DB.get('inventory');
-  const low = inv.filter(i => i.quantity <= i.minStock).length;
-  const badge = document.getElementById('low-stock-badge');
-  badge.textContent = low;
-  badge.style.display = low ? 'inline' : 'none';
-}
-
-// ─── KITCHEN USAGE ────────────────────────────────────────
-function populateUsageItems() {
-  const inv = DB.get('inventory');
-  const sel = document.getElementById('usage-item');
-  sel.innerHTML = '<option value="">Select ingredient...</option>' +
-    inv.map(i => `<option value="${i.id}" data-unit="${i.unit}" data-qty="${i.quantity}">${escHtml(i.name)} (${i.quantity} ${i.unit})</option>`).join('');
-  sel.onchange = () => {
-    const opt = sel.options[sel.selectedIndex];
-    document.getElementById('usage-unit').value = opt.dataset.unit || '';
-    checkUsageStock();
-  };
-}
-
-function checkUsageStock() {
-  const sel = document.getElementById('usage-item');
-  const opt = sel.options[sel.selectedIndex];
-  const available = parseFloat(opt?.dataset?.qty || 0);
-  const needed    = parseFloat(document.getElementById('usage-qty').value) || 0;
-  const warn = document.getElementById('usage-stock-warn');
-  if(sel.value && needed > available) {
-    document.getElementById('usage-warn-text').textContent = `Only ${available} ${opt.dataset.unit} available in stock.`;
-    warn.style.display = 'flex';
-  } else {
-    warn.style.display = 'none';
-  }
-}
-
-document.getElementById('usage-qty')?.addEventListener('input', checkUsageStock);
-
-function saveUsage() {
-  const itemId  = parseInt(document.getElementById('usage-item').value);
-  const qty     = parseFloat(document.getElementById('usage-qty').value) || 0;
-  const purpose = document.getElementById('usage-purpose').value.trim();
-  if(!itemId)  return alert('Please select an ingredient.');
-  if(qty <= 0) return alert('Please enter a valid quantity.');
-  if(!purpose) return alert('Please enter what this was used for.');
-
-  const inv = DB.get('inventory');
-  const itemIdx = inv.findIndex(i => i.id === itemId);
-  if(itemIdx === -1) return alert('Item not found.');
-  const item = inv[itemIdx];
-
-  if(qty > item.quantity) {
-    if(!confirm(`Quantity exceeds stock (${item.quantity} ${item.unit}). Log anyway?`)) return;
-  }
-
-  inv[itemIdx].quantity = Math.max(0, Math.round((item.quantity - qty) * 1000) / 1000);
-  inv[itemIdx].lastUpdated = today();
-  DB.set('inventory', inv);
-
-  const usageArr = DB.get('usage');
-  usageArr.push({
-    id: Date.now(),
-    inventoryId: itemId,
-    itemName: item.name,
-    quantity: qty,
-    unit: item.unit,
-    purpose,
-    service: document.getElementById('usage-service').value,
-    date: document.getElementById('usage-date').value || today(),
-    time: document.getElementById('usage-time').value || now(),
-  });
-  DB.set('usage', usageArr);
-  addActivity('usage', `Used ${qty} ${item.unit} of "${item.name}" for ${purpose}`);
-  closeModal('usage');
-  renderUsage();
-  updateLowStockBadge();
-}
-
-function deleteUsage(id) {
-  document.getElementById('confirm-text').textContent = 'Delete this usage log entry? Stock quantity will NOT be reversed.';
-  deleteCallback = () => {
-    DB.set('usage', DB.get('usage').filter(u => u.id !== id));
-    renderUsage();
-  };
-  document.getElementById('modal-confirm').classList.add('open');
-}
-
-function renderUsage() {
-  let logs = DB.get('usage');
-  const dateFilter = document.getElementById('usage-date-filter')?.value;
-  if(dateFilter) logs = logs.filter(l => l.date === dateFilter);
-  logs = logs.slice().reverse();
-  const tbody = document.getElementById('usage-tbody');
-  if(!logs.length) {
-    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🍳</div><p>No usage logged for this date.</p></div></td></tr>';
-    document.getElementById('usage-summary-row').innerHTML = '';
-    return;
-  }
-  tbody.innerHTML = logs.map(l => `<tr>
-    <td>${formatDate(l.date)}</td>
-    <td style="color:var(--text-muted);">${l.time || '—'}</td>
-    <td><strong>${escHtml(l.itemName)}</strong></td>
-    <td style="color:var(--amber);">${l.quantity}</td>
-    <td style="color:var(--text-muted);">${l.unit}</td>
-    <td>${escHtml(l.purpose)}</td>
-    <td><span class="cat-tag">${l.service || '—'}</span></td>
-    <td><button class="btn btn-danger btn-sm" onclick="deleteUsage(${l.id})">Del</button></td>
-  </tr>`).join('');
-  document.getElementById('usage-summary-row').innerHTML = `<span>Entries: <strong>${logs.length}</strong></span>`;
-}
-
-// ─── POS MENU DATA (Amogha) ──────────────────────────────
-const MENU = [
-  {
-    category: 'Meals',
-    items: [
-      { name: 'Veg Meals',     price: 70,  type:'veg',    desc:'Bowl Rice · Veg Fry · Veg Curry · Sambar · Chips' },
-      { name: 'Egg Meals',     price: 80,  type:'egg',    desc:'Bowl Rice · Veg Fry · Egg Curry · Sambar · Chips' },
-      { name: 'Chicken Meals', price: 100, type:'nonveg', desc:'Bowl Rice · Veg Fry · Chicken Curry · Sambar · Chips' },
-    ]
-  },
-  {
-    category: 'Chapati & Parota',
-    items: [
-      { name: 'Chapati / Parota Meals', price: 85, type:'veg', desc:'1 pc Chapati or Parota + Veg Meals' },
-      { name: '2 Pc Chapati / Parota',  price: 50, type:'veg', desc:'Served with 1 veg curry & sambar' },
-    ]
-  },
-  {
-    category: 'Thali',
-    items: [
-      { name: 'Chicken Thali',  price: 120, type:'nonveg', desc:'Chicken Curry, Chicken Fry, Biryani/White Rice' },
-      { name: 'Non Veg Thali',  price: 200, type:'nonveg', desc:'Chicken Fry, Mango Prawns, Chicken Curry or Fish Curry, Sambar, Biryani/White Rice' },
-    ]
-  },
-  {
-    category: 'Biryani',
-    items: [
-      { name: 'Chicken Biryani',     price: 140, type:'nonveg', desc:'Dum-cooked', portion:'2 pc' },
-      { name: 'Mutton Biryani',      price: 240, type:'nonveg', desc:'Dum-cooked, long grain rice', portion:'3 pc' },
-      { name: 'Chicken Fry Biryani', price: 180, type:'nonveg', desc:'Dum-cooked', portion:'4 pc' },
-    ]
-  },
-  {
-    category: 'Curries & Sides',
-    items: [
-      { name: 'Veg Curry',      price: 50,  type:'veg',    desc:'', portion:'200 ml' },
-      { name: 'Spl Veg Curry',  price: 65,  type:'veg',    desc:'', portion:'200 ml' },
-      { name: 'Sambar',         price: 50,  type:'veg',    desc:'', portion:'200 ml' },
-      { name: 'Chicken Curry',  price: 80,  type:'nonveg', desc:'', portion:'200 ml' },
-      { name: 'Egg Curry',      price: 75,  type:'egg',    desc:'', portion:'2 pc' },
-      { name: 'Mango Prawns',   price: 140, type:'nonveg', desc:'', portion:'200 ml' },
-      { name: 'Chicken Fry',    price: 110, type:'nonveg', desc:'', portion:'200 g' },
-    ]
-  },
-];
-
-// ─── POS STATE ────────────────────────────────────────────
-let cart         = [];   // [{name, price, qty}]
-let posOrderType = 'Dine-In';
-let posPayment   = 'Cash';
-let posActiveCategory = 'Meals';
-
-function initPOS() {
-  renderPOSCategories();
-  renderPOSItems('Meals');
-  renderCart();
-}
-
-function renderPOSCategories() {
-  const tabs = document.getElementById('pos-cat-tabs');
-  tabs.innerHTML = MENU.map(g =>
-    `<button class="pos-cat-tab ${g.category===posActiveCategory?'active':''}" onclick="renderPOSItems('${g.category}',this)">${g.category}</button>`
-  ).join('');
-}
-
-function renderPOSItems(category, el) {
-  posActiveCategory = category;
-  document.querySelectorAll('.pos-cat-tab').forEach(t => t.classList.remove('active'));
-  if(el) el.classList.add('active');
-  else { const tab = [...document.querySelectorAll('.pos-cat-tab')].find(t => t.textContent===category); if(tab) tab.classList.add('active'); }
-
-  const group = MENU.find(g => g.category === category);
-  if(!group) return;
-  const grid = document.getElementById('pos-items-grid');
-  grid.innerHTML = group.items.map((item, idx) => {
-    const cartItem = cart.find(c => c.name === item.name);
-    const qty = cartItem ? cartItem.qty : 0;
-    return `<div class="pos-item-card ${qty>0?'in-cart':''}" onclick="addToCart('${escHtml(item.name)}',${item.price})">
-      <div style="display:flex;align-items:center;gap:6px;">
-        <div class="pos-item-dot ${item.type}"></div>
-        <span class="pos-item-name">${escHtml(item.name)}</span>
-      </div>
-      ${item.portion ? `<div class="pos-item-portion">${item.portion}</div>` : ''}
-      ${item.desc    ? `<div class="pos-item-desc">${escHtml(item.desc)}</div>` : ''}
-      <div class="pos-item-price">₹${item.price}</div>
-      ${qty > 0 ? `<div class="pos-item-qty-badge">${qty}</div>` : ''}
-    </div>`;
-  }).join('');
-}
-
-function addToCart(name, price) {
-  const existing = cart.find(c => c.name === name);
-  if(existing) existing.qty++;
-  else cart.push({name, price, qty:1});
-  renderCart();
-  renderPOSItems(posActiveCategory);
-}
-
-function changeCartQty(name, delta) {
-  const idx = cart.findIndex(c => c.name === name);
-  if(idx === -1) return;
-  cart[idx].qty += delta;
-  if(cart[idx].qty <= 0) cart.splice(idx, 1);
-  renderCart();
-  renderPOSItems(posActiveCategory);
-}
-
-function clearCart() {
-  cart = [];
-  renderCart();
-  renderPOSItems(posActiveCategory);
-}
-
-function renderCart() {
-  const el = document.getElementById('pos-cart-items');
-  if(!cart.length) {
-    el.innerHTML = '<div class="pos-cart-empty"><div style="font-size:2rem;opacity:0.3;">🍽</div><div style="font-size:0.75rem;color:var(--text-dim);margin-top:8px;">Tap menu items to add</div></div>';
-    document.getElementById('cart-subtotal').textContent = '₹0';
-    document.getElementById('cart-total').textContent = '₹0';
-    return;
-  }
-  el.innerHTML = cart.map(item => `
-    <div class="pos-cart-row">
-      <div class="pos-cart-row-name">${escHtml(item.name)}</div>
-      <div class="pos-qty-ctrl">
-        <button class="pos-qty-btn" onclick="changeCartQty('${escHtml(item.name)}',-1)">−</button>
-        <div class="pos-qty-val">${item.qty}</div>
-        <button class="pos-qty-btn" onclick="changeCartQty('${escHtml(item.name)}',1)">+</button>
-      </div>
-      <div class="pos-cart-row-price">₹${(item.price * item.qty).toFixed(0)}</div>
-    </div>`).join('');
-  const total = cart.reduce((s,i) => s + i.price * i.qty, 0);
-  document.getElementById('cart-subtotal').textContent = '₹' + total.toFixed(2);
-  document.getElementById('cart-total').textContent    = '₹' + total.toFixed(2);
-  // Mobile cart FAB — CSS controls display via body[data-page="sales"] .cart-fab.has-items
-  const totalQty = cart.reduce((s,i) => s + i.qty, 0);
-  const fab = document.getElementById('cart-fab');
-  const fabCount = document.getElementById('cart-fab-count');
-  if (fab) {
-    fab.classList.toggle('has-items', totalQty > 0);
-    if (fabCount) fabCount.textContent = totalQty;
-  }
-}
-
-function setOrderType(type, el) {
-  posOrderType = type;
-  document.querySelectorAll('.pos-type-btn').forEach(b => b.classList.remove('active'));
-  el.classList.add('active');
-}
-
-function setPayment(method, el) {
-  posPayment = method;
-  document.querySelectorAll('.pos-pay-btn').forEach(b => b.classList.remove('active'));
-  el.classList.add('active');
-}
-
-function placeOrder() {
-  if(!cart.length) return showToast('Add items to the order first', false);
-  const total   = cart.reduce((s,i) => s + i.price * i.qty, 0);
-  const itemStr = cart.map(i => `${i.name}${i.qty>1?' x'+i.qty:''}`).join(', ');
-  const sales   = DB.get('sales');
-  const saleDate= today();
-  const orderNum= sales.filter(s => s.date === saleDate).length + 1;
-  const notes   = document.getElementById('pos-notes').value.trim();
-  sales.push({
-    id:       Date.now(),
-    orderNum: '#' + String(orderNum).padStart(3,'0'),
-    items:    itemStr,
-    type:     posOrderType,
-    payment:  posPayment,
-    amount:   total,
-    date:     saleDate,
-    time:     now(),
-    notes,
-  });
-  DB.set('sales', sales);
-  addActivity('sale', `${posOrderType} — ₹${total.toFixed(2)} — ${itemStr.slice(0,50)}`);
-  showToast(`Order ${String(orderNum).padStart(3,'0')} placed — ₹${total.toFixed(2)}`);
-  cart = [];
-  document.getElementById('pos-notes').value = '';
-  renderCart();
-  renderPOSItems(posActiveCategory);
-  updateSalesMiniStats();
-}
-
-function showToast(msg, success=true) {
-  let t = document.querySelector('.toast');
-  if(!t) { t = document.createElement('div'); t.className='toast'; document.body.appendChild(t); }
-  t.textContent = msg;
-  t.style.background = success ? 'var(--sage)' : 'var(--ember)';
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2800);
-}
-
-function switchSalesView(view) {
-  document.getElementById('pos-view').style.display     = view==='pos'     ? '' : 'none';
-  document.getElementById('history-view').style.display = view==='history' ? '' : 'none';
-  document.getElementById('tab-pos').classList.toggle('active',     view==='pos');
-  document.getElementById('tab-history').classList.toggle('active', view==='history');
-  if(view==='history') { setTodayDate('sales-date-filter'); renderSales(); }
-}
-
-function updateSalesMiniStats() {
-  const sales    = DB.get('sales');
-  const todaySales= sales.filter(s => s.date===today());
-  const total    = todaySales.reduce((s,x)=>s+x.amount,0);
-  const dineIn   = todaySales.filter(s=>s.type==='Dine-In').reduce((s,x)=>s+x.amount,0);
-  const cloud    = todaySales.filter(s=>s.type==='Cloud Kitchen').reduce((s,x)=>s+x.amount,0);
-  document.getElementById('sales-today-total2').textContent = '₹'+total.toFixed(2);
-  document.getElementById('sales-today-count2').textContent = todaySales.length;
-  document.getElementById('sales-dinein2').textContent      = '₹'+dineIn.toFixed(2);
-  document.getElementById('sales-cloud2').textContent       = '₹'+cloud.toFixed(2);
-}
-
-// ─── SALES ────────────────────────────────────────────────
-function saveSale() {
-  const items  = document.getElementById('sale-items').value.trim();
-  const amount = parseFloat(document.getElementById('sale-amount').value) || 0;
-  if(!items)   return alert('Please enter the items sold.');
-  if(amount <= 0) return alert('Please enter a valid amount.');
-  const sales = DB.get('sales');
-  const saleDate = document.getElementById('sale-date').value || today();
-  const orderNum = sales.filter(s => s.date === saleDate).length + 1;
-  const sale = {
-    id: editId || Date.now(),
-    orderNum: '#' + String(orderNum).padStart(3,'0'),
-    items,
-    type: document.getElementById('sale-type').value,
-    payment: document.getElementById('sale-payment').value,
-    amount,
-    date: saleDate,
-    time: now(),
-    notes: document.getElementById('sale-notes').value.trim(),
-  };
-  if(editId) {
-    const idx = sales.findIndex(s => s.id === editId);
-    if(idx !== -1) { sales[idx] = {...sales[idx], ...sale}; }
-  } else {
-    sales.push(sale);
-    addActivity('sale', `Sale ₹${amount.toFixed(2)} — ${sale.type} — ${items.slice(0,40)}${items.length>40?'...':''}`);
-  }
-  DB.set('sales', sales);
-  closeModal('sale');
-  renderSales();
-}
-
-function editSale(id) {
-  const sales = DB.get('sales');
-  const s = sales.find(x => x.id === id);
-  if(!s) return;
-  editId = id;
-  document.getElementById('sale-modal-title').textContent = 'Edit Sale';
-  document.getElementById('sale-items').value   = s.items;
-  document.getElementById('sale-type').value    = s.type;
-  document.getElementById('sale-payment').value = s.payment;
-  document.getElementById('sale-amount').value  = s.amount;
-  document.getElementById('sale-date').value    = s.date;
-  document.getElementById('sale-notes').value   = s.notes || '';
-  document.getElementById('modal-sale').classList.add('open');
-}
-
-function deleteSale(id) {
-  const s = DB.get('sales').find(x => x.id === id);
-  document.getElementById('confirm-text').textContent = `Delete sale of ₹${s?.amount || 0}? This cannot be undone.`;
-  deleteCallback = () => {
-    DB.set('sales', DB.get('sales').filter(x => x.id !== id));
-    renderSales();
-  };
-  document.getElementById('modal-confirm').classList.add('open');
-}
-
-function filterSaleType(type, el) {
-  saleTypeFilter = type;
-  document.querySelectorAll('#page-sales .filter-tab').forEach(t => t.classList.remove('active'));
-  el.classList.add('active');
-  renderSales();
-}
-
-function renderSales() {
-  let sales = DB.get('sales');
-  const dateFilter = document.getElementById('sales-date-filter')?.value;
-  const todaySales = sales.filter(s => s.date === today());
-  const todayTotal = todaySales.reduce((s,x) => s + x.amount, 0);
-  const todayDineIn = todaySales.filter(s => s.type==='Dine-In').reduce((s,x) => s + x.amount, 0);
-  const todayCloud  = todaySales.filter(s => s.type==='Cloud Kitchen').reduce((s,x) => s + x.amount, 0);
-  document.getElementById('sales-today-total').textContent = '₹' + todayTotal.toFixed(2);
-  document.getElementById('sales-today-count').textContent = todaySales.length + ' orders today';
-  document.getElementById('sales-dinein').textContent  = '₹' + todayDineIn.toFixed(2);
-  document.getElementById('sales-cloud').textContent   = '₹' + todayCloud.toFixed(2);
-
-  if(dateFilter) sales = sales.filter(s => s.date === dateFilter);
-  if(saleTypeFilter !== 'all') sales = sales.filter(s => s.type === saleTypeFilter);
-  sales = sales.slice().reverse();
-
-  const tbody = document.getElementById('sales-tbody');
-  if(!sales.length) {
-    tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">💰</div><p>No sales found for this filter.</p></div></td></tr>';
-    document.getElementById('sales-summary-row').innerHTML = '';
-    return;
-  }
-  tbody.innerHTML = sales.map(s => `<tr>
-    <td>${formatDate(s.date)}</td>
-    <td style="color:var(--text-muted);">${s.time || '—'}</td>
-    <td style="color:var(--amber);font-size:0.72rem;">${s.orderNum || '—'}</td>
-    <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(s.items)}">${escHtml(s.items)}</td>
-    <td><span class="cat-tag">${s.type}</span></td>
-    <td style="color:var(--text-muted);">${s.payment}</td>
-    <td style="color:var(--sage);font-weight:500;">₹${s.amount.toFixed(2)}</td>
-    <td style="color:var(--text-muted);font-size:0.72rem;">${escHtml(s.notes || '—')}</td>
-    <td>
-      <div class="action-row">
-        <button class="btn btn-ghost btn-sm" onclick="editSale(${s.id})">Edit</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteSale(${s.id})">Del</button>
-      </div>
-    </td>
-  </tr>`).join('');
-  const total = sales.reduce((sum,s) => sum + s.amount, 0);
-  document.getElementById('sales-summary-row').innerHTML = `<span>Orders: <strong>${sales.length}</strong></span><span>Total: <strong style="color:var(--sage);">₹${total.toFixed(2)}</strong></span>`;
-}
-
-// ─── EXPENSES ─────────────────────────────────────────────
-function saveExpense() {
-  const cat    = document.getElementById('exp-cat').value;
-  const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
-  const desc   = document.getElementById('exp-desc').value.trim();
-  if(amount <= 0) return alert('Please enter a valid amount.');
-  if(!desc)       return alert('Please enter a description.');
-  const exps = DB.get('expenses');
-  const exp = {
-    id: editId || Date.now(),
-    category: cat,
-    amount,
-    description: desc,
-    payment: document.getElementById('exp-payment').value,
-    date: document.getElementById('exp-date').value || today(),
-  };
-  if(editId) {
-    const idx = exps.findIndex(e => e.id === editId);
-    if(idx !== -1) exps[idx] = exp;
-  } else {
-    exps.push(exp);
-    addActivity('expense', `Expense ₹${amount.toFixed(2)} — ${cat} — ${desc.slice(0,40)}`);
-  }
-  DB.set('expenses', exps);
-  closeModal('expense');
-  renderExpenses();
-}
-
-function editExpense(id) {
-  const exps = DB.get('expenses');
-  const e = exps.find(x => x.id === id);
-  if(!e) return;
-  editId = id;
-  document.getElementById('expense-modal-title').textContent = 'Edit Expense';
-  document.getElementById('exp-cat').value     = e.category;
-  document.getElementById('exp-amount').value  = e.amount;
-  document.getElementById('exp-desc').value    = e.description;
-  document.getElementById('exp-payment').value = e.payment;
-  document.getElementById('exp-date').value    = e.date;
-  document.getElementById('modal-expense').classList.add('open');
-}
-
-function deleteExpense(id) {
-  const e = DB.get('expenses').find(x => x.id === id);
-  document.getElementById('confirm-text').textContent = `Delete expense "${e?.description}"?`;
-  deleteCallback = () => {
-    DB.set('expenses', DB.get('expenses').filter(x => x.id !== id));
-    renderExpenses();
-  };
-  document.getElementById('modal-confirm').classList.add('open');
-}
-
-function filterExpenseType(type, el) {
-  expCategoryFilter = type;
-  document.querySelectorAll('#page-expenses .filter-tab').forEach(t => t.classList.remove('active'));
-  el.classList.add('active');
-  renderExpenses();
-}
-
-function renderExpenses() {
-  let exps = DB.get('expenses');
-  const dateFilter = document.getElementById('exp-date-filter')?.value;
-  if(dateFilter) exps = exps.filter(e => e.date === dateFilter);
-  if(expCategoryFilter !== 'all') exps = exps.filter(e => e.category === expCategoryFilter);
-  exps = exps.slice().reverse();
-  const tbody = document.getElementById('exp-tbody');
-  if(!exps.length) {
-    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🧾</div><p>No expenses found for this filter.</p></div></td></tr>';
-    document.getElementById('exp-summary-row').innerHTML = '';
-    return;
-  }
-  tbody.innerHTML = exps.map(e => `<tr>
-    <td>${formatDate(e.date)}</td>
-    <td><span class="cat-tag">${e.category}</span></td>
-    <td>${escHtml(e.description)}</td>
-    <td style="color:var(--text-muted);">${e.payment}</td>
-    <td style="color:var(--copper);font-weight:500;">₹${e.amount.toFixed(2)}</td>
-    <td>
-      <div class="action-row">
-        <button class="btn btn-ghost btn-sm" onclick="editExpense(${e.id})">Edit</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteExpense(${e.id})">Del</button>
-      </div>
-    </td>
-  </tr>`).join('');
-  const total = exps.reduce((s,e) => s + e.amount, 0);
-  document.getElementById('exp-summary-row').innerHTML = `<span>Entries: <strong>${exps.length}</strong></span><span>Total: <strong style="color:var(--copper);">₹${total.toFixed(2)}</strong></span>`;
-}
-
-// ─── DASHBOARD ────────────────────────────────────────────
-function renderDashboard() {
-  const sales    = DB.get('sales');
-  const expenses = DB.get('expenses');
-  const inv      = DB.get('inventory');
-  const todaySales = sales.filter(s => s.date === today());
-  const todayExps  = expenses.filter(e => e.date === today());
-  const revenue = todaySales.reduce((s,x) => s + x.amount, 0);
-  const expTotal= todayExps.reduce((s,x) => s + x.amount, 0);
-  const profit  = revenue - expTotal;
-  const lowStock= inv.filter(i => i.quantity <= i.minStock);
-
-  document.getElementById('dash-revenue').textContent = '₹' + revenue.toFixed(2);
-  document.getElementById('dash-revenue-sub').textContent = todaySales.length + ' orders today';
-  document.getElementById('dash-expenses').textContent = '₹' + expTotal.toFixed(2);
-  document.getElementById('dash-expenses-sub').textContent = todayExps.length + ' entries today';
-  const profitEl = document.getElementById('dash-profit');
-  profitEl.textContent = (profit >= 0 ? '₹' : '−₹') + Math.abs(profit).toFixed(2);
-  profitEl.className = 'stat-value ' + (profit >= 0 ? 'sage' : 'ember');
-  document.getElementById('dash-lowstock').textContent = lowStock.length;
-  document.getElementById('dash-lowstock-sub').textContent = lowStock.length + ' items need restocking';
-
-  // Alerts
-  const alertDiv = document.getElementById('dash-alerts');
-  if(lowStock.length) {
-    alertDiv.innerHTML = lowStock.slice(0,4).map(i =>
-      `<div class="alert-card"><span class="alert-icon">⚠</span><span><strong>${escHtml(i.name)}</strong> — only ${i.quantity} ${i.unit} left (min: ${i.minStock} ${i.unit})</span></div>`
-    ).join('');
-  } else {
-    alertDiv.innerHTML = '';
-  }
-
-  // Weekly chart
-  const days = Array.from({length:7}, (_,i) => {
-    const d = new Date(); d.setDate(d.getDate() - (6-i));
-    return d.toISOString().split('T')[0];
-  });
-  const dayTotals = days.map(d => sales.filter(s => s.date === d).reduce((s,x) => s + x.amount, 0));
-  const maxVal = Math.max(...dayTotals, 1);
-  const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-  document.getElementById('weekly-chart').innerHTML = days.map((d,i) => {
-    const pct = Math.round((dayTotals[i] / maxVal) * 100);
-    const dName = dayNames[new Date(d+'T00:00:00').getDay()];
-    const isToday = d === today();
-    return `<div class="bar-item">
-      <div class="bar" style="height:${pct}%;${isToday?'background:linear-gradient(to top,var(--copper),var(--amber));':''}" title="₹${dayTotals[i].toFixed(2)}"></div>
-      <div class="bar-day" style="${isToday?'color:var(--amber);':''}">${dName}</div>
-    </div>`;
-  }).join('');
-
-  // Activity feed
-  const activity = DB.get('activity').slice(-8).reverse();
-  const actDiv = document.getElementById('activity-list');
-  if(!activity.length) {
-    actDiv.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>No activity yet.</p></div>';
-  } else {
-    actDiv.innerHTML = activity.map(a =>
-      `<div class="activity-item">
-        <div class="activity-dot ${a.type}"></div>
         <div>
-          <div class="activity-text">${escHtml(a.text)}</div>
-          <div class="activity-time">${a.time}</div>
+          <p class="section-label reveal">Our Story</p>
+          <h2 class="section-title reveal">Cooked with <em>Love</em>,<br>Served like Home</h2>
+          <p class="about-body reveal" style="margin-top:1.5rem;">
+            Amogha was born from a simple belief — that the best food is the kind your mother makes. We bring authentic South Indian home-kitchen cooking to your table every single day.
+          </p>
+          <p class="about-body reveal">
+            From slow-cooked biryanis to hearty meals with sambar and fry — every dish is made fresh, with real spices and genuine care. Order from our cloud kitchen or visit us for a warm dine-in experience.
+          </p>
+          <div class="about-stats">
+            <div class="reveal">
+              <div class="stat-num">18+</div>
+              <div class="stat-lbl">Menu Items</div>
+            </div>
+            <div class="reveal" style="transition-delay:0.1s">
+              <div class="stat-num">2</div>
+              <div class="stat-lbl">Ways to Order</div>
+            </div>
+            <div class="reveal" style="transition-delay:0.2s">
+              <div class="stat-num">11h</div>
+              <div class="stat-lbl">Open Daily</div>
+            </div>
+          </div>
         </div>
-      </div>`
-    ).join('');
-  }
+      </div>
+    </div>
+  </section>
 
-  // Inventory summary
-  const totalValue = inv.reduce((s,i) => s + i.quantity * i.costPerUnit, 0);
-  const catCount = {};
-  inv.forEach(i => catCount[i.category] = (catCount[i.category]||0) + 1);
-  document.getElementById('inv-summary').innerHTML = `
-    <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:4px 0;"><span>Total Items</span><strong style="color:var(--text);">${inv.length}</strong></div>
-    <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:4px 0;"><span>Est. Stock Value</span><strong style="color:var(--amber);">₹${totalValue.toFixed(2)}</strong></div>
-    <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:4px 0;"><span>Low / Critical</span><strong style="color:var(--ember);">${lowStock.length}</strong></div>
-    <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Categories</span><strong style="color:var(--text);">${Object.keys(catCount).length}</strong></div>`;
+  <!-- ── MENU ── -->
+  <section class="section" id="menu">
+    <div class="section-inner">
+      <p class="section-label reveal">What We Serve</p>
+      <h2 class="section-title reveal">Our Full <em>Menu</em></h2>
+      <p class="reveal" style="color:var(--c-warm);margin-top:0.875rem;font-size:0.9rem;">
+        Dine-in &amp; Cloud Kitchen delivery · Daily 11 AM — 10 PM
+      </p>
 
-  // Today breakdown
-  const dineInRev  = todaySales.filter(s=>s.type==='Dine-In').reduce((s,x)=>s+x.amount,0);
-  const cloudRev   = todaySales.filter(s=>s.type==='Cloud Kitchen').reduce((s,x)=>s+x.amount,0);
-  const takeRev    = todaySales.filter(s=>s.type==='Takeaway').reduce((s,x)=>s+x.amount,0);
-  const margin     = revenue > 0 ? ((profit/revenue)*100).toFixed(1) : '0.0';
-  document.getElementById('today-breakdown').innerHTML = `
-    <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:4px 0;"><span>Dine-In</span><strong style="color:var(--sage);">₹${dineInRev.toFixed(2)}</strong></div>
-    <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:4px 0;"><span>Cloud Kitchen</span><strong style="color:var(--sky);">₹${cloudRev.toFixed(2)}</strong></div>
-    <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:4px 0;"><span>Takeaway</span><strong style="color:var(--amber);">₹${takeRev.toFixed(2)}</strong></div>
-    <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Profit Margin</span><strong style="color:${parseFloat(margin)>=0?'var(--sage)':'var(--ember)'};">${margin}%</strong></div>`;
-}
+      <!-- Row 1: 3 cards -->
+      <div class="menu-grid-top">
 
-// ─── REPORTS ──────────────────────────────────────────────
-function renderReports() {
-  const sales    = DB.get('sales');
-  const expenses = DB.get('expenses');
-  const allRev   = sales.reduce((s,x) => s + x.amount, 0);
-  const allExp   = expenses.reduce((s,x) => s + x.amount, 0);
-  const profit   = allRev - allExp;
-  const days     = [...new Set(sales.map(s=>s.date))];
-  const avgRev   = days.length ? allRev / days.length : 0;
-
-  document.getElementById('rep-revenue').textContent  = '₹' + allRev.toFixed(2);
-  document.getElementById('rep-orders').textContent   = sales.length + ' total orders';
-  document.getElementById('rep-expenses').textContent = '₹' + allExp.toFixed(2);
-  const profEl = document.getElementById('rep-profit');
-  profEl.textContent = (profit >= 0 ? '₹' : '−₹') + Math.abs(profit).toFixed(2);
-  profEl.className = 'stat-value ' + (profit >= 0 ? 'sage' : 'ember');
-  document.getElementById('rep-avg').textContent = '₹' + avgRev.toFixed(2);
-
-  // Expense breakdown
-  const expCats = {};
-  expenses.forEach(e => expCats[e.category] = (expCats[e.category]||0) + e.amount);
-  const maxExp = Math.max(...Object.values(expCats), 1);
-  document.getElementById('exp-breakdown').innerHTML = Object.entries(expCats)
-    .sort((a,b)=>b[1]-a[1])
-    .map(([cat,amt]) => `
-      <div style="margin-bottom:8px;">
-        <div style="display:flex;justify-content:space-between;font-size:0.72rem;margin-bottom:4px;">
-          <span style="color:var(--text-muted);">${cat}</span>
-          <strong style="color:var(--copper);">₹${amt.toFixed(2)}</strong>
+        <!-- The Meals -->
+        <div class="menu-card reveal">
+          <img class="menu-card-img"
+               src="WhatsApp-Image-2025-11-05-at-5.53.34-PM-2025-11-7f4e6436a24c12ef42b635aba73d1483.webp"
+               alt="South Indian Meals">
+          <div class="menu-card-body">
+            <h3 class="menu-card-name">The Meals</h3>
+            <p class="menu-card-sub">Bowl Rice · Curry · Sambar · Fry · Chips</p>
+            <div class="menu-item-row">
+              <div class="menu-item-left">
+                <span>Veg Meals</span>
+                <span class="menu-item-desc">Bowl Rice · Veg Fry · Veg Curry · Sambar · Chips</span>
+              </div>
+              <span class="menu-item-price">₹70</span>
+            </div>
+            <div class="menu-item-row">
+              <div class="menu-item-left">
+                <span>Egg Meals</span>
+                <span class="menu-item-desc">Bowl Rice · Veg Fry · Egg Curry · Sambar · Chips</span>
+              </div>
+              <span class="menu-item-price">₹80</span>
+            </div>
+            <div class="menu-item-row">
+              <div class="menu-item-left">
+                <span>Chicken Meals</span>
+                <span class="menu-item-desc">Bowl Rice · Veg Fry · Chicken Curry · Sambar · Chips</span>
+              </div>
+              <span class="menu-item-price">₹100</span>
+            </div>
+          </div>
         </div>
-        <div style="height:6px;background:var(--elevated);border-radius:3px;overflow:hidden;">
-          <div style="height:100%;width:${(amt/maxExp*100).toFixed(1)}%;background:linear-gradient(to right,var(--amber-dim),var(--copper));border-radius:3px;transition:width 0.4s;"></div>
+
+        <!-- Chapati & Parota -->
+        <div class="menu-card reveal" style="transition-delay:0.08s">
+          <img class="menu-card-img"
+               src="https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80"
+               alt="Chapati and Parota">
+          <div class="menu-card-body">
+            <h3 class="menu-card-name">Chapati &amp; Parota</h3>
+            <p class="menu-card-sub">Fresh-made flatbreads</p>
+            <div class="menu-item-row">
+              <div class="menu-item-left">
+                <span>Chapati / Parota Meals</span>
+                <span class="menu-item-desc">1 pc Chapati or Parota + Veg Meals</span>
+              </div>
+              <span class="menu-item-price">₹85</span>
+            </div>
+            <div class="menu-item-row">
+              <div class="menu-item-left">
+                <span>2 Pc Chapati / Parota</span>
+                <span class="menu-item-desc">Served with 1 veg curry &amp; sambar</span>
+              </div>
+              <span class="menu-item-price">₹50</span>
+            </div>
+          </div>
         </div>
-      </div>`).join('') || '<p style="font-size:0.75rem;color:var(--text-dim);">No expense data yet.</p>';
 
-  // Usage breakdown
-  const usage = DB.get('usage');
-  const usageMap = {};
-  usage.forEach(u => usageMap[u.itemName] = (usageMap[u.itemName]||0) + u.quantity);
-  const maxUsage = Math.max(...Object.values(usageMap), 1);
-  document.getElementById('usage-breakdown').innerHTML = Object.entries(usageMap)
-    .sort((a,b)=>b[1]-a[1]).slice(0,10)
-    .map(([name,qty]) => `
-      <div style="margin-bottom:8px;">
-        <div style="display:flex;justify-content:space-between;font-size:0.72rem;margin-bottom:4px;">
-          <span style="color:var(--text-muted);">${escHtml(name)}</span>
-          <strong style="color:var(--amber);">${qty.toFixed(2)}</strong>
+        <!-- Thali -->
+        <div class="menu-card reveal" style="transition-delay:0.16s">
+          <img class="menu-card-img"
+               src="24c15683e8c5d30a320d23a429237e93.avif"
+               alt="Thali">
+          <div class="menu-card-body">
+            <h3 class="menu-card-name">Thali</h3>
+            <p class="menu-card-sub">Complete South Indian platter</p>
+            <div class="menu-item-row">
+              <div class="menu-item-left">
+                <span>Chicken Thali</span>
+                <span class="menu-item-desc">Chicken Curry, Chicken Fry, Biryani Rice or White Rice</span>
+              </div>
+              <span class="menu-item-price">₹120</span>
+            </div>
+            <div class="menu-item-row">
+              <div class="menu-item-left">
+                <span>Non Veg Thali</span>
+                <span class="menu-item-desc">Chicken Fry, Mango Prawns, Chicken Curry or Fish Curry, Sambar, Biryani Rice or White Rice</span>
+              </div>
+              <span class="menu-item-price">₹200</span>
+            </div>
+          </div>
         </div>
-        <div style="height:6px;background:var(--elevated);border-radius:3px;overflow:hidden;">
-          <div style="height:100%;width:${(qty/maxUsage*100).toFixed(1)}%;background:linear-gradient(to right,var(--amber-dim),var(--amber));border-radius:3px;transition:width 0.4s;"></div>
+
+      </div>
+
+      <!-- Row 2: 2 wider cards -->
+      <div class="menu-grid-bot">
+
+        <!-- Biryani preview -->
+        <div class="menu-card reveal" style="transition-delay:0.05s">
+          <img class="menu-card-img"
+               src="Hyderabadi-chicken-Biryani.jpg"
+               alt="Biryani">
+          <div class="menu-card-body">
+            <h3 class="menu-card-name">Biryani</h3>
+            <p class="menu-card-sub">Dum-cooked · Long grain rice</p>
+            <div class="menu-item-row">
+              <div class="menu-item-left"><span>Chicken Biryani</span><span class="menu-item-note">2 pc</span></div>
+              <span class="menu-item-price">₹140</span>
+            </div>
+            <div class="menu-item-row">
+              <div class="menu-item-left"><span>Mutton Biryani</span><span class="menu-item-note">3 pc</span></div>
+              <span class="menu-item-price">₹240</span>
+            </div>
+            <div class="menu-item-row">
+              <div class="menu-item-left"><span>Chicken Fry Biryani</span><span class="menu-item-note">4 pc</span></div>
+              <span class="menu-item-price">₹180</span>
+            </div>
+          </div>
         </div>
-      </div>`).join('') || '<p style="font-size:0.75rem;color:var(--text-dim);">No usage data yet.</p>';
 
-  // Daily P&L
-  const allDays = [...new Set([...sales.map(s=>s.date), ...expenses.map(e=>e.date)])].sort().reverse();
-  const pnlTbody = document.getElementById('pnl-tbody');
-  if(!allDays.length) {
-    pnlTbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📊</div><p>No data yet.</p></div></td></tr>';
-    return;
-  }
-  pnlTbody.innerHTML = allDays.map(d => {
-    const rev = sales.filter(s=>s.date===d).reduce((s,x)=>s+x.amount,0);
-    const exp = expenses.filter(e=>e.date===d).reduce((s,x)=>s+x.amount,0);
-    const net = rev - exp;
-    const margin = rev > 0 ? ((net/rev)*100).toFixed(1) : '0.0';
-    const orders = sales.filter(s=>s.date===d).length;
-    return `<tr>
-      <td>${formatDate(d)}${d===today()?'&nbsp;<span class="today-chip">Today</span>':''}</td>
-      <td style="color:var(--sage);">₹${rev.toFixed(2)}</td>
-      <td style="color:var(--copper);">₹${exp.toFixed(2)}</td>
-      <td style="color:${net>=0?'var(--sage)':'var(--ember)'};">${net>=0?'₹':'−₹'}${Math.abs(net).toFixed(2)}</td>
-      <td style="color:var(--text-muted);">${orders}</td>
-      <td style="color:${parseFloat(margin)>=20?'var(--sage)':parseFloat(margin)>=0?'var(--amber)':'var(--ember)'};">${margin}%</td>
-    </tr>`;
-  }).join('');
-}
+        <!-- Curries & Sides -->
+        <div class="menu-card reveal" style="transition-delay:0.13s">
+          <img class="menu-card-img"
+               src="chilli-mutton-fry.jpg"
+               alt="Curries and Sides">
+          <div class="menu-card-body">
+            <h3 class="menu-card-name">Curries &amp; Sides</h3>
+            <p class="menu-card-sub">À la carte portions</p>
+            <div class="menu-item-row">
+              <div class="menu-item-left"><span>Veg Curry</span><span class="menu-item-note">200 ml</span></div>
+              <span class="menu-item-price">₹50</span>
+            </div>
+            <div class="menu-item-row">
+              <div class="menu-item-left"><span>Spl Veg Curry</span><span class="menu-item-note">200 ml</span></div>
+              <span class="menu-item-price">₹65</span>
+            </div>
+            <div class="menu-item-row">
+              <div class="menu-item-left"><span>Sambar</span><span class="menu-item-note">200 ml</span></div>
+              <span class="menu-item-price">₹50</span>
+            </div>
+            <div class="menu-item-row">
+              <div class="menu-item-left"><span>Chicken Curry</span><span class="menu-item-note">200 ml</span></div>
+              <span class="menu-item-price">₹80</span>
+            </div>
+            <div class="menu-item-row">
+              <div class="menu-item-left"><span>Egg Curry</span><span class="menu-item-note">2 pc</span></div>
+              <span class="menu-item-price">₹75</span>
+            </div>
+            <div class="menu-item-row">
+              <div class="menu-item-left"><span>Mango Prawns</span><span class="menu-item-note">200 ml</span></div>
+              <span class="menu-item-price">₹140</span>
+            </div>
+            <div class="menu-item-row">
+              <div class="menu-item-left"><span>Chicken Fry</span><span class="menu-item-note">200 g</span></div>
+              <span class="menu-item-price">₹110</span>
+            </div>
+          </div>
+        </div>
 
-// ─── AUTO EXPENSE FROM INVENTORY ─────────────────────────
-function autoCreateExpense(itemName, qty, unit, costPerUnit, date) {
-  const total = Math.round(qty * costPerUnit * 100) / 100;
-  const exps  = DB.get('expenses');
-  exps.push({
-    id: Date.now(),
-    category: 'Ingredients',
-    amount: total,
-    description: `${itemName} — ${qty} ${unit} @ ₹${costPerUnit}/${unit} [auto]`,
-    payment: 'Cash',
-    date,
-  });
-  DB.set('expenses', exps);
-  addActivity('expense', `Auto-expense ₹${total.toFixed(2)} — ${itemName} (${qty} ${unit})`);
-}
+      </div>
+    </div>
+  </section>
 
-// ─── ACTIVITY LOG ─────────────────────────────────────────
-function addActivity(type, text) {
-  const activity = DB.get('activity');
-  activity.push({type, text, time: new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'})});
-  if(activity.length > 50) activity.splice(0, activity.length - 50);
-  DB.set('activity', activity);
-}
+  <!-- ── BIRYANI SPOTLIGHT ── -->
+  <section class="biryani-section" id="biryani">
+    <div class="biryani-bg"></div>
+    <div class="biryani-inner">
+      <div class="biryani-grid">
+        <div class="reveal">
+          <img class="biryani-img"
+               src="Hyderabadi-chicken-Biryani.jpg"
+               alt="Amogha Biryani">
+        </div>
+        <div>
+          <p class="section-label reveal">Slow Cooked &amp; Dum-Cooked</p>
+          <h2 class="section-title reveal">Our <em>Biryani</em></h2>
+          <p class="reveal" style="color:var(--c-warm);font-size:0.95rem;line-height:1.75;margin-top:1.25rem;margin-bottom:0.5rem;">
+            Long grain rice, whole spices, and slow dum cooking — the way it's always been done. No shortcuts. No compromises.
+          </p>
+          <div class="biryani-items">
+            <div class="biryani-item reveal">
+              <div class="biryani-item-left">
+                <span class="biryani-item-name">Chicken Biryani</span>
+                <span class="biryani-item-note">2 pieces · dum-cooked long grain rice</span>
+              </div>
+              <span class="biryani-item-price">₹140</span>
+            </div>
+            <div class="biryani-item reveal" style="transition-delay:0.1s">
+              <div class="biryani-item-left">
+                <span class="biryani-item-name">Mutton Biryani</span>
+                <span class="biryani-item-note">3 pieces · slow-cooked tender mutton</span>
+              </div>
+              <span class="biryani-item-price">₹240</span>
+            </div>
+            <div class="biryani-item reveal" style="transition-delay:0.2s">
+              <div class="biryani-item-left">
+                <span class="biryani-item-name">Chicken Fry Biryani</span>
+                <span class="biryani-item-note">4 pieces · crispy fried chicken on biryani</span>
+              </div>
+              <span class="biryani-item-price">₹180</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-// ─── CONFIRM DELETE ───────────────────────────────────────
-function executeDelete() {
-  if(deleteCallback) deleteCallback();
-  deleteCallback = null;
-  closeModal('confirm');
-}
+  <!-- ── FEATURED DISHES ── -->
+  <div class="featured-wrap">
+    <div class="featured-head">
+      <p class="section-label reveal">Must Try</p>
+      <h2 class="section-title reveal">Signature <em>Dishes</em></h2>
+    </div>
+    <div class="featured-list">
 
-// ─── UTILITY ──────────────────────────────────────────────
-function escHtml(str) {
-  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+      <div class="featured-item">
+        <div class="feat-img-wrap">
+          <img class="feat-img"
+               src="24c15683e8c5d30a320d23a429237e93.avif"
+               alt="Non Veg Thali">
+          <div class="feat-img-shade"></div>
+        </div>
+        <div class="feat-content reveal">
+          <div class="feat-num">01</div>
+          <h3 class="feat-title">Non Veg Thali</h3>
+          <p class="feat-desc">Chicken Fry, Mango Prawns, Chicken Curry or Fish Curry, Sambar — served with Biryani Rice or White Rice. The complete Amogha experience on one plate.</p>
+          <div class="feat-price">₹200</div>
+        </div>
+      </div>
 
-// ─── AUTH ─────────────────────────────────────────────────
-const DEFAULT_PINS  = { admin: '1234', sales: '5678', inventory: '2222' };
-const ROLE_NAMES    = { admin: 'Owner', sales: 'Cashier', inventory: 'Chef' };
-const ROLE_ICONS    = { admin: '👑', sales: '💳', inventory: '🍳' };
-const ROLE_COLORS   = { admin: 'var(--amber)', sales: 'var(--sage)', inventory: 'var(--copper)' };
-const SESSION_TTL   = 8 * 60 * 60 * 1000; // 8 hours
+      <div class="featured-item flip">
+        <div class="feat-img-wrap">
+          <img class="feat-img"
+               src="Hyderabadi-chicken-Biryani.jpg"
+               alt="Chicken Biryani">
+          <div class="feat-img-shade" style="background:linear-gradient(to left, transparent 60%, rgba(12,10,7,0.25))"></div>
+        </div>
+        <div class="feat-content reveal">
+          <div class="feat-num">02</div>
+          <h3 class="feat-title">Chicken Biryani</h3>
+          <p class="feat-desc">2 pieces of tender chicken, slow dum-cooked in long grain rice with whole spices. Fragrant, bold, and utterly satisfying.</p>
+          <div class="feat-price">₹140</div>
+        </div>
+      </div>
 
-let loginSelectedRole = null;
-let loginPinBuffer    = '';
+      <div class="featured-item">
+        <div class="feat-img-wrap">
+          <img class="feat-img"
+               src="maxresdefault.jpg"
+               alt="Mango Prawns">
+          <div class="feat-img-shade"></div>
+        </div>
+        <div class="feat-content reveal">
+          <div class="feat-num">03</div>
+          <h3 class="feat-title">Mango Prawns</h3>
+          <p class="feat-desc">200 ml of our signature mango prawn curry — a sweet, tangy, and rich South Indian specialty. Available à la carte or as part of the Non Veg Thali.</p>
+          <div class="feat-price">₹140</div>
+        </div>
+      </div>
 
-function getPins() {
-  try { return Object.assign({}, DEFAULT_PINS, JSON.parse(localStorage.getItem('kos_pins') || '{}')); }
-  catch { return Object.assign({}, DEFAULT_PINS); }
-}
+    </div>
+  </div>
 
-function checkSession() {
-  try {
-    const s = JSON.parse(localStorage.getItem('kos_session') || 'null');
-    if (s && s.role && (Date.now() - s.ts) < SESSION_TTL) return s.role;
-  } catch {}
-  return null;
-}
+  <!-- ── HOURS ── -->
+  <section class="section hours-section" id="hours">
+    <div class="section-inner">
+      <p class="section-label reveal">Find Us</p>
+      <h2 class="section-title reveal">Come <em>Dine</em> With Us</h2>
+      <p class="reveal" style="color:var(--c-warm);font-size:0.9rem;margin-top:0.875rem;">
+        Or call to order from our Cloud Kitchen — we bring Amogha to your door
+      </p>
+      <div class="hours-cards">
+        <div class="hours-card reveal">
+          <div class="hours-micro">🕘 Open Daily</div>
+          <div class="hours-time">11 AM — 10 PM</div>
+          <div class="hours-sub">Monday through Sunday</div>
+          <div class="hours-divider"></div>
+          <div class="hours-detail">Dine-in &amp; Takeaway<br>Cloud Kitchen Delivery Available</div>
+        </div>
+        <div class="hours-card reveal" style="transition-delay:0.1s">
+          <div class="hours-micro">📞 Order Now</div>
+          <div style="font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:300;color:var(--c-orange);margin-top:0.3rem;letter-spacing:0.03em;">+91 95132 25959</div>
+          <div class="hours-divider"></div>
+          <div class="hours-detail">South Indian Meals · Biryani<br>Thali · Curries &amp; More</div>
+        </div>
+        <div class="hours-card reveal" style="transition-delay:0.2s">
+          <div class="hours-micro">📍 Amogha · Feel Food</div>
+          <div style="font-family:'Cormorant Garamond',serif;font-size:1.6rem;color:var(--c-cream);line-height:1.3;margin-top:0.3rem;">South Indian<br><em style="color:var(--c-orange);">Home Kitchen</em></div>
+          <div class="hours-divider"></div>
+          <div class="hours-detail">Cloud Kitchen &amp; Dine-in Outlet</div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-function startSession(role) {
-  localStorage.setItem('kos_session', JSON.stringify({ role, ts: Date.now() }));
-}
+  <!-- ── FOOTER ── -->
+  <footer>
+    <canvas class="footer-logo-canvas" id="footer-logo" aria-label="Amogha"></canvas>
+    <p class="footer-tagline">• feel food •</p>
+    <nav class="footer-links">
+      <a href="#home">Home</a>
+      <a href="#about">Our Story</a>
+      <a href="#menu">Menu</a>
+      <a href="#biryani">Biryani</a>
+      <a href="#hours">Visit Us</a>
+    </nav>
+    <p class="footer-copy">© 2025 Amogha — Feel Food · South Indian Home Kitchen · Cloud Kitchen &amp; Dine-in</p>
+    <p style="margin-top:0.75rem;font-size:0.7rem;color:rgba(114,96,74,0.4);">
+      <a href="admin.html" style="color:inherit;text-decoration:none;">For enquiries: sudhannag999@gmail.com</a>
+    </p>
+  </footer>
 
-function logoutUser() {
-  localStorage.removeItem('kos_session');
-  loginPinBuffer    = '';
-  loginSelectedRole = null;
-  document.getElementById('login-pin-area').classList.remove('visible');
-  document.querySelectorAll('.login-role-card').forEach(c => c.classList.remove('selected'));
-  document.getElementById('login-error').textContent = '';
-  updatePinDots();
-  document.getElementById('login-screen').classList.remove('hidden');
-}
+  <script>
+    // ── NAV SCROLL ──
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      navbar.classList.toggle('scrolled', window.scrollY > 60);
+    }, { passive: true });
 
-function updateSessionBadge() {
-  const el = document.getElementById('session-role-label');
-  if (!el) return;
-  const icon = ROLE_ICONS[activePersona] || '';
-  const name = ROLE_NAMES[activePersona] || activePersona;
-  el.innerHTML = `${icon} &nbsp;<strong>${name}</strong>`;
-}
-
-function selectLoginRole(role, el) {
-  loginSelectedRole = role;
-  loginPinBuffer    = '';
-  document.getElementById('login-role-label').textContent = ROLE_NAMES[role] || role;
-  document.getElementById('login-role-label').style.color = ROLE_COLORS[role] || 'var(--amber)';
-  document.getElementById('login-pin-area').classList.add('visible');
-  // Update pin dot color via CSS variable
-  document.getElementById('login-pin-dots').style.setProperty('--pin-color', ROLE_COLORS[role] || 'var(--amber)');
-  updatePinDots();
-  document.getElementById('login-error').textContent = '';
-  document.querySelectorAll('.login-role-card').forEach(c => c.classList.remove('selected'));
-  el.classList.add('selected');
-}
-
-function resetLoginRole() {
-  loginSelectedRole = null;
-  loginPinBuffer    = '';
-  document.getElementById('login-pin-area').classList.remove('visible');
-  document.querySelectorAll('.login-role-card').forEach(c => c.classList.remove('selected'));
-  document.getElementById('login-error').textContent = '';
-  updatePinDots();
-}
-
-function loginPinPress(digit) {
-  if (loginPinBuffer.length >= 4) return;
-  loginPinBuffer += digit;
-  updatePinDots();
-  document.getElementById('login-error').textContent = '';
-  if (loginPinBuffer.length === 4) setTimeout(loginPinSubmit, 120);
-}
-
-function loginPinBackspace() {
-  loginPinBuffer = loginPinBuffer.slice(0, -1);
-  updatePinDots();
-}
-
-function updatePinDots() {
-  for (let i = 0; i < 4; i++) {
-    const dot = document.getElementById('pd' + i);
-    if (dot) dot.classList.toggle('filled', i < loginPinBuffer.length);
-  }
-}
-
-function loginPinSubmit() {
-  if (!loginSelectedRole) return;
-  const pins    = getPins();
-  const correct = pins[loginSelectedRole];
-  if (loginPinBuffer === correct) {
-    startSession(loginSelectedRole);
-    activePersona = loginSelectedRole;
-    document.getElementById('login-screen').classList.add('hidden');
-    applyPersona();
-    updateSessionBadge();
-  } else {
-    document.getElementById('login-error').textContent = 'Incorrect PIN — try again.';
-    loginPinBuffer = '';
-    updatePinDots();
-    const dots = document.getElementById('login-pin-dots');
-    dots.style.animation = 'none';
-    dots.offsetHeight; // reflow
-    dots.style.animation = 'shake 0.38s ease';
-    setTimeout(() => { dots.style.animation = ''; }, 400);
-  }
-}
-
-// Keyboard support for PIN entry
-document.addEventListener('keydown', (e) => {
-  if (document.getElementById('login-screen').classList.contains('hidden')) return;
-  if (document.getElementById('forgot-pin-overlay').classList.contains('visible')) return;
-  if (!loginSelectedRole) return;
-  if (e.key >= '0' && e.key <= '9') loginPinPress(e.key);
-  else if (e.key === 'Backspace') loginPinBackspace();
-  else if (e.key === 'Enter') loginPinSubmit();
-});
-
-// ─── FORGOT PIN ───────────────────────────────────────────
-// Steps: 0 = verify auth PIN, 1 = enter new PIN, 2 = confirm new PIN
-let fpStep = 0;
-let fpBuf  = '';
-let fpNewPin = '';
-
-function showForgotPin() {
-  if (!loginSelectedRole) return;
-  fpStep = 0; fpBuf = ''; fpNewPin = '';
-  fpUpdateUI();
-  document.getElementById('forgot-pin-overlay').classList.add('visible');
-  document.getElementById('forgot-error').textContent = '';
-}
-
-function closeForgotPin() {
-  document.getElementById('forgot-pin-overlay').classList.remove('visible');
-  fpBuf = ''; fpStep = 0; fpNewPin = '';
-  fpUpdateDots();
-}
-
-function fpUpdateUI() {
-  const role   = loginSelectedRole;
-  const name   = ROLE_NAMES[role] || role;
-  const isOwner = role === 'admin';
-
-  const heads = [
-    isOwner ? 'Verify Identity' : `Reset ${name} PIN`,
-    'Enter New PIN',
-    'Confirm New PIN'
-  ];
-  const subs = [
-    isOwner
-      ? 'Enter default Owner PIN (1234)\nto authorize the reset'
-      : `Enter Owner PIN\nto authorize resetting ${name}'s PIN`,
-    `Choose new 4-digit PIN for ${name}`,
-    'Enter new PIN again to confirm'
-  ];
-
-  document.getElementById('forgot-heading').textContent = heads[fpStep];
-  document.getElementById('forgot-sub').textContent     = subs[fpStep];
-  document.getElementById('fp-enter-btn').textContent   = fpStep === 2 ? 'Save' : 'Next';
-
-  // Step dots
-  [0,1,2].forEach(i => {
-    const dot = document.getElementById('fdot' + i);
-    dot.className = 'forgot-step-dot' + (i < fpStep ? ' done' : i === fpStep ? ' active' : '');
-  });
-
-  // Pin dot color: amber for verify, role color for new/confirm
-  const color = fpStep === 0 ? 'var(--amber)' : (ROLE_COLORS[role] || 'var(--amber)');
-  document.getElementById('forgot-pin-dots').style.setProperty('--pin-color', color);
-
-  fpBuf = '';
-  fpUpdateDots();
-  document.getElementById('forgot-error').textContent = '';
-}
-
-function fpUpdateDots() {
-  for (let i = 0; i < 4; i++) {
-    const d = document.getElementById('fpd' + i);
-    if (d) d.classList.toggle('filled', i < fpBuf.length);
-  }
-}
-
-function fpPress(digit) {
-  if (fpBuf.length >= 4) return;
-  fpBuf += digit;
-  fpUpdateDots();
-  if (fpBuf.length === 4) setTimeout(fpSubmit, 120);
-}
-
-function fpBackspace() {
-  fpBuf = fpBuf.slice(0, -1);
-  fpUpdateDots();
-}
-
-function fpShake() {
-  const dots = document.getElementById('forgot-pin-dots');
-  dots.style.animation = 'none';
-  dots.offsetHeight;
-  dots.style.animation = 'shake 0.38s ease';
-  setTimeout(() => { dots.style.animation = ''; }, 400);
-}
-
-function fpSubmit() {
-  if (fpBuf.length < 4) return;
-  const pins  = getPins();
-  const err   = document.getElementById('forgot-error');
-
-  if (fpStep === 0) {
-    // Verify: owner uses default 1234 OR current owner PIN
-    const ownerPin = pins['admin'];
-    if (fpBuf !== ownerPin && fpBuf !== DEFAULT_PINS['admin']) {
-      err.textContent = 'Wrong PIN — try again.';
-      fpBuf = ''; fpUpdateDots(); fpShake(); return;
+    // ── MOBILE MENU ──
+    function toggleMenu() {
+      document.getElementById('mob-menu').classList.toggle('open');
     }
-    fpStep = 1; fpUpdateUI();
 
-  } else if (fpStep === 1) {
-    fpNewPin = fpBuf;
-    fpStep = 2; fpUpdateUI();
-
-  } else {
-    if (fpBuf !== fpNewPin) {
-      err.textContent = 'PINs don\'t match — try again.';
-      fpBuf = ''; fpUpdateDots(); fpShake(); return;
+    // ── LOGO CANVAS (remove white JPEG background) ──
+    function drawLogo(canvasId, heightPx) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const img = new Image();
+      img.onload = () => {
+        canvas.width  = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        canvas.style.height = heightPx + 'px';
+        canvas.style.width  = 'auto';
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        try {
+          const idata = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = idata.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i+1], b = d[i+2];
+            const minC = Math.min(r, g, b);
+            const sat  = Math.max(r, g, b) - minC;
+            if (minC > 210 && sat < 45) {
+              d[i+3] = Math.round((1 - Math.min(1, (minC - 210) / 45)) * 255);
+            }
+          }
+          ctx.putImageData(idata, 0, 0);
+        } catch(e) { }
+      };
+      img.src = 'brand_assets/amogha.jpeg';
     }
-    // Capture role + name BEFORE any resets
-    const targetRole = loginSelectedRole;
-    const roleName   = ROLE_NAMES[targetRole] || targetRole;
-    // Save: only store role overrides, don't merge defaults
-    const overrides = JSON.parse(localStorage.getItem('kos_pins') || '{}');
-    overrides[targetRole] = fpNewPin;
-    localStorage.setItem('kos_pins', JSON.stringify(overrides));
-    closeForgotPin();
-    resetLoginRole();
-    const successEl = document.getElementById('login-error');
-    successEl.style.color = 'var(--sage)';
-    successEl.textContent = `✓ ${roleName} PIN updated — use your new PIN to login.`;
-    setTimeout(() => { successEl.textContent = ''; successEl.style.color = ''; }, 4000);
-  }
-}
 
-// Keyboard support for forgot-PIN numpad
-document.addEventListener('keydown', (e) => {
-  if (!document.getElementById('forgot-pin-overlay').classList.contains('visible')) return;
-  if (e.key >= '0' && e.key <= '9') fpPress(e.key);
-  else if (e.key === 'Backspace') fpBackspace();
-  else if (e.key === 'Enter') fpSubmit();
-  else if (e.key === 'Escape') closeForgotPin();
-});
+    drawLogo('nav-logo',    48);
+    drawLogo('hero-logo',  130);
+    drawLogo('footer-logo', 80);
 
-// ─── CROSS-TAB DATA SYNC ──────────────────────────────────
-window.addEventListener('storage', (e) => {
-  if (!e.key || !e.key.startsWith('kos_')) return;
-  if (e.key === 'kos_session' || e.key === 'kos_persona' || e.key === 'kos_pins') return;
-  // Data changed in another tab — refresh current view
-  refreshPage(currentPage);
-  updateLowStockBadge();
-  showSyncFlash();
-});
-
-function showSyncFlash() {
-  const existing = document.querySelector('.sync-flash');
-  if (existing) existing.remove();
-  const el = document.createElement('div');
-  el.className = 'sync-flash';
-  el.textContent = '↻ Synced from another device';
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 2200);
-}
-
-// ─── RESPONSIVE: SIDEBAR ────────────────────────────────
-function toggleSidebar() {
-  document.body.classList.toggle('sidebar-open');
-}
-function closeSidebar() {
-  document.body.classList.remove('sidebar-open');
-}
-
-// ─── RESPONSIVE: NAV HELPER (closes sidebar + navigates) ─
-function navTo(page) {
-  closeSidebar();
-  navigate(page);
-}
-
-// ─── RESPONSIVE: BOTTOM NAV ACTIVE STATE ─────────────────
-function syncBottomNav(page) {
-  document.querySelectorAll('.bottom-nav-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('data-page') === page);
-  });
-}
-
-// ─── RESPONSIVE: MOBILE CART ─────────────────────────────
-let cartVisible = false;
-function toggleMobileCart() {
-  cartVisible = !cartVisible;
-  const panel = document.querySelector('.pos-cart-panel');
-  if (panel) panel.classList.toggle('cart-visible', cartVisible);
-}
-function closeMobileCart() { cartVisible = false; const p = document.querySelector('.pos-cart-panel'); if(p) p.classList.remove('cart-visible'); }
-
-// ─── INIT ─────────────────────────────────────────────────
-initDates();
-updateLowStockBadge();
-
-function initLogoCanvas() {
-  const img    = document.getElementById('login-logo-src');
-  const canvas = document.getElementById('login-logo-canvas');
-  if (!img || !canvas) return;
-
-  function renderTransparent() {
-    const W = img.naturalWidth, H = img.naturalHeight;
-    canvas.width  = W;
-    canvas.height = H;
-    // Set CSS aspect ratio so height scales naturally with width
-    canvas.style.height = 'auto';
-
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0);
-
-    try {
-      const idata = ctx.getImageData(0, 0, W, H);
-      const d = idata.data;
-
-      for (let i = 0; i < d.length; i += 4) {
-        const r = d[i], g = d[i+1], b = d[i+2];
-        const minC = Math.min(r, g, b);
-        const maxC = Math.max(r, g, b);
-        const sat  = maxC - minC; // 0-255 color saturation
-
-        // Classify pixel as "near-white background" if:
-        //  - all channels above threshold (bright)
-        //  - AND low saturation (not a coloured logo element)
-        if (minC > 195 && sat < 55) {
-          // Blend factor: 0 = fully keep, 1 = fully remove
-          const brightFactor = Math.min(1, (minC - 195) / 60);
-          const satFactor    = Math.max(0, 1 - sat / 55);
-          const remove = brightFactor * satFactor;
-          d[i+3] = Math.round((1 - remove) * 255);
-        }
-      }
-      ctx.putImageData(idata, 0, 0);
-    } catch(e) { /* same-origin, no CORS issue */ }
-  }
-
-  if (img.complete && img.naturalWidth) renderTransparent();
-  else img.onload = renderTransparent;
-}
-
-(function initApp() {
-  initLogoCanvas();
-  const sessionRole = checkSession();
-  if (sessionRole) {
-    activePersona = sessionRole;
-    document.body.dataset.persona = sessionRole;
-    document.getElementById('login-screen').classList.add('hidden');
-    applyPersona();
-    updateSessionBadge();
-  }
-})();
-</script>
-
-<!-- ═══════════════════════ BOTTOM NAV ═══════════════════════ -->
-<nav class="bottom-nav" id="bottom-nav">
-  <button class="bottom-nav-btn" data-roles="admin" data-page="dashboard" onclick="navTo('dashboard')">
-    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-3a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z"/></svg>
-    Dash
-  </button>
-  <button class="bottom-nav-btn" data-roles="admin,inventory" data-page="inventory" onclick="navTo('inventory')">
-    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-    Inventory
-  </button>
-  <button class="bottom-nav-btn" data-roles="admin,inventory" data-page="usage" onclick="navTo('usage')">
-    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
-    Kitchen
-  </button>
-  <button class="bottom-nav-btn" data-roles="admin,sales" data-page="sales" onclick="navTo('sales')">
-    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-    Sales
-  </button>
-  <button class="bottom-nav-btn" data-roles="admin" data-page="expenses" onclick="navTo('expenses')">
-    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 2.5 2 2.5-2 3.5 2z"/></svg>
-    Expenses
-  </button>
-  <button class="bottom-nav-btn" data-roles="admin" data-page="reports" onclick="navTo('reports')">
-    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-    Reports
-  </button>
-</nav>
-
-<!-- ═══════════════════════ CART FAB ═══════════════════════ -->
-<button class="cart-fab" id="cart-fab" onclick="toggleMobileCart()">
-  🛒 View Cart <span id="cart-fab-count" style="background:rgba(0,0,0,0.2);padding:1px 7px;border-radius:99px;margin-left:4px;">0</span>
-</button>
+    // ── SCROLL REVEAL ──
+    if (location.search.includes('preview')) {
+      document.querySelectorAll('.reveal').forEach(el => el.classList.add('visible'));
+    } else {
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+      }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    }
+  </script>
 </body>
 </html>
