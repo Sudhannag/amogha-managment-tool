@@ -55,6 +55,14 @@
 
 ## gstack
 
+This project uses gstack. If skills like `/browse`, `/ship`, `/review` aren't available, install it:
+
+```sh
+git clone --single-branch --depth 1 https://github.com/garrytan/gstack.git ~/.claude/skills/gstack && cd ~/.claude/skills/gstack && ./setup
+```
+
+Requires `bun` (https://bun.sh) and a recent git. Run `/gstack-upgrade` periodically to stay current.
+
 For all web browsing, use the `/browse` skill from gstack. Never use `mcp__claude-in-chrome__*` tools.
 
 Available skills:
@@ -77,6 +85,7 @@ Available skills:
 - `/design-review` — Visual design audit on live site
 - `/setup-browser-cookies` — Import cookies for authenticated testing
 - `/setup-deploy` — Configure deployment settings
+- `/setup-gbrain` — Configure gbrain integration
 - `/retro` — Weekly engineering retrospective
 - `/investigate` — Root cause investigation for bugs
 - `/document-release` — Post-ship documentation update
