@@ -1,0 +1,21 @@
+{
+  "name": "amogha-management-tool",
+  "version": "1.0.0",
+  "description": "Amogha - South Indian Home Kitchen Management Tool",
+  "type": "module",
+  "scripts": {
+    "dev": "node serve.mjs",
+    "start": "node serve.mjs",
+    "build": "echo 'Static site - no build needed'"
+  },
+  "keywords": [
+    "restaurant",
+    "kitchen",
+    "management"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@vercel/speed-insights": "^2.0.0"
+  }
+}
